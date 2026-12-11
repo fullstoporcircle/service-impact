@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: recommendation
+  namespace: default
+  description: Product recommendations
+spec:
+  type: service
+  owner: group:default/simulated-commerce-team
+  dependsOn:
+  - component:default/product-catalog

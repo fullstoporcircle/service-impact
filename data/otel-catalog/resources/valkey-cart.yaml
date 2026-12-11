@@ -1,0 +1,8 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: valkey-cart
+  namespace: default
+  description: Valkey cart cache
+spec:
+  type: cache

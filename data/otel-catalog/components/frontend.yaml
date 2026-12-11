@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: frontend
+  namespace: default
+  description: Shop frontend
+spec:
+  type: service
+  owner: group:default/simulated-commerce-team
+  dependsOn:
+  - component:default/cart
+  - component:default/checkout
+  - component:default/currency
+  - component:default/product-catalog
+  - component:default/recommendation
+  - component:default/shipping

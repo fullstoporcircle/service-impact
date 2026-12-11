@@ -1,0 +1,29 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: service-a
+spec:
+  type: service
+  owner: platform-team
+  dependsOn:
+    - resource:default/postgres
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: service-b
+spec:
+  type: service
+  owner: group:default/platform-team
+  dependsOn:
+    - component:default/service-a
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: service-c
+spec:
+  type: service
+  owner: platform-team
+  dependsOn:
+    - resource:default/unrelated-cache

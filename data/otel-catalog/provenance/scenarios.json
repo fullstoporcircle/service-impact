@@ -1,0 +1,178 @@
+[
+  {
+    "resource": "resource:default/astronomy-db",
+    "max_depth": 4,
+    "direct": [
+      "component:default/product-catalog"
+    ],
+    "indirect": [
+      "component:default/checkout",
+      "component:default/frontend",
+      "component:default/recommendation"
+    ],
+    "not_reached_within_4_hops": [
+      "component:default/cart",
+      "component:default/currency",
+      "component:default/email",
+      "component:default/payment",
+      "component:default/quote",
+      "component:default/shipping"
+    ],
+    "paths": [
+      {
+        "service": "component:default/checkout",
+        "minimum_depth": 2,
+        "paths": [
+          [
+            "component:default/checkout",
+            "component:default/product-catalog",
+            "resource:default/astronomy-db"
+          ]
+        ],
+        "path_depths": [
+          2
+        ]
+      },
+      {
+        "service": "component:default/frontend",
+        "minimum_depth": 2,
+        "paths": [
+          [
+            "component:default/frontend",
+            "component:default/product-catalog",
+            "resource:default/astronomy-db"
+          ],
+          [
+            "component:default/frontend",
+            "component:default/checkout",
+            "component:default/product-catalog",
+            "resource:default/astronomy-db"
+          ],
+          [
+            "component:default/frontend",
+            "component:default/recommendation",
+            "component:default/product-catalog",
+            "resource:default/astronomy-db"
+          ]
+        ],
+        "path_depths": [
+          2,
+          3,
+          3
+        ]
+      },
+      {
+        "service": "component:default/product-catalog",
+        "minimum_depth": 1,
+        "paths": [
+          [
+            "component:default/product-catalog",
+            "resource:default/astronomy-db"
+          ]
+        ],
+        "path_depths": [
+          1
+        ]
+      },
+      {
+        "service": "component:default/recommendation",
+        "minimum_depth": 2,
+        "paths": [
+          [
+            "component:default/recommendation",
+            "component:default/product-catalog",
+            "resource:default/astronomy-db"
+          ]
+        ],
+        "path_depths": [
+          2
+        ]
+      }
+    ],
+    "evidence": "provenance/edges.json",
+    "assumptions": "Configured endpoints are treated as potential dependencies; reachability is not observed failure or causation."
+  },
+  {
+    "resource": "resource:default/valkey-cart",
+    "max_depth": 4,
+    "direct": [
+      "component:default/cart"
+    ],
+    "indirect": [
+      "component:default/checkout",
+      "component:default/frontend"
+    ],
+    "not_reached_within_4_hops": [
+      "component:default/currency",
+      "component:default/email",
+      "component:default/payment",
+      "component:default/product-catalog",
+      "component:default/quote",
+      "component:default/recommendation",
+      "component:default/shipping"
+    ],
+    "paths": [
+      {
+        "service": "component:default/cart",
+        "minimum_depth": 1,
+        "paths": [
+          [
+            "component:default/cart",
+            "resource:default/valkey-cart"
+          ]
+        ],
+        "path_depths": [
+          1
+        ]
+      },
+      {
+        "service": "component:default/checkout",
+        "minimum_depth": 2,
+        "paths": [
+          [
+            "component:default/checkout",
+            "component:default/cart",
+            "resource:default/valkey-cart"
+          ]
+        ],
+        "path_depths": [
+          2
+        ]
+      },
+      {
+        "service": "component:default/frontend",
+        "minimum_depth": 2,
+        "paths": [
+          [
+            "component:default/frontend",
+            "component:default/cart",
+            "resource:default/valkey-cart"
+          ],
+          [
+            "component:default/frontend",
+            "component:default/checkout",
+            "component:default/cart",
+            "resource:default/valkey-cart"
+          ]
+        ],
+        "path_depths": [
+          2,
+          3
+        ]
+      }
+    ],
+    "evidence": "provenance/edges.json",
+    "assumptions": "Configured endpoints are treated as potential dependencies; reachability is not observed failure or causation."
+  },
+  {
+    "resource": "resource:default/kafka",
+    "status": "excluded from graph and automated acceptance",
+    "reason": "Full overlay async producer/consumer semantics not represented by current model; fixed-source producer role not verified.",
+    "direct": null,
+    "indirect": null,
+    "not_reached_within_4_hops": null,
+    "paths": null,
+    "evidence": "provenance/manifest.md",
+    "assumptions": "None asserted; investigation only."
+  }
+]

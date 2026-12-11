@@ -1,0 +1,144 @@
+# ServiceImpact — Evidence-driven Incident Impact Analysis
+
+ServiceImpact investigates **potential** service impact using an embedded Relate graph. It imports a controlled Backstage Catalog snapshot and shows the declared dependency paths, simulated owners and runbooks associated with a selected resource. A graph path is evidence of a configured dependency, not proof that a service failed or that an incident was caused by the selected resource.
+
+[Watch the 1:50 demo](demo/serviceimpact-demo-final.mp4).
+
+## Problem
+
+When a database or other infrastructure resource may be unavailable, an engineer needs to identify connected services and find the evidence and ownership needed to investigate. A static list of components does not show which dependency paths connect a service to that resource.
+
+## Solution and key features
+
+Select a resource and a bounded hop count; inspect direct and indirect potential impact, the directed dependency paths, their companion configuration evidence, and recorded ownership and runbooks. The included sample uses simulated owners and runbooks and never establishes an actual outage or its cause. The [demo video](demo/serviceimpact-demo-final.mp4) and [recording script](docs/demo-script.md) show the workflow; the video has no audio.
+
+## Quick start: inspect the persistent demo store
+
+The official demo uses the included persistent Relate store. This clone → install → extract → verify → launch sequence opens the supplied graph; you do not need to initialize or rebuild it.
+
+```bash
+git clone https://github.com/fullstoporcircle/service-impact.git
+cd service-impact
+python3 -m venv .venv-relate
+.venv-relate/bin/python -m pip install 'relate-db==1.6.0' 'PyYAML==6.0.2'
+export PYTHONPATH="$PWD/src"
+mkdir -p demo/astronomy-relate-store
+python3 -m zipfile -e demo/astronomy-relate-store.zip demo/astronomy-relate-store
+.venv-relate/bin/python data/otel-catalog/verify_dataset.py --db "$PWD/demo/astronomy-relate-store"
+.venv-relate/bin/python -m service_impact.web_app --db "$PWD/demo/astronomy-relate-store" --port 8501
+```
+
+Open `http://127.0.0.1:8501` and stop the server with Ctrl-C. Requirements are Linux/WSL, Python 3.11, and a browser. The app has no LLM or external database-server requirement. The Web UI uses Python's standard-library HTTP server and serves a local HTML/SVG interface.
+
+## How are you using Relate, and why?
+
+ServiceImpact uses Relate as an embedded graph database for the demo's persistent, inspectable service catalog. Its official snapshot is a **persistent directory-based store**: the extracted directory contains Relate's schema, manifest, node and relationship Parquet segments, and WAL/lock metadata. This differs from the in-memory `:memory:` connection used by a unit test, which is gone when the process exits. Relate 1.6.0 also supports a single-file `.rl` store; this project uses the directory layout instead. The directory-backed store remains available after the app exits and can be reopened. We chose this mode so judges can restart the app and inspect the underlying graph directly with Relate's Python API.
+
+The application graph has four node kinds: `Component` entities are stored as `Service` nodes; `Resource` represents infrastructure such as PostgreSQL or Valkey; `Group` entities are stored as `Team` nodes; and `Runbook` nodes contain the simulated investigation guidance. Relations are directed:
+
+- `Service -[:DEPENDS_ON]-> Resource` means the service declares a dependency on that resource. In the curated graph, dependency chains can also connect one service to another.
+- `Service -[:OWNED_BY]-> Team` records the catalog ownership association; the demo teams and owners are simulated.
+- `Service -[:HAS_RUNBOOK]-> Runbook` associates the service with a runbook; both included runbooks are simulated demo material.
+
+Relate provides graph persistence, Cypher relationship queries and bounded multi-hop traversal. Python validates and imports the catalog, reconstructs cycle-safe simple paths, matches companion evidence, and classifies returned services as direct or indirect. The Web interface supports investigation interactions, renders the graph, and presents matching evidence in the Evidence Inspector. Path reconstruction, impact classification, evidence matching and the Inspector are application features, not native Relate features.
+
+## Persistent Store: open and inspect it directly
+
+The checked-in archive `demo/astronomy-relate-store.zip` is a 4,229-byte ZIP containing the persistent directory store. The Quick Start extracts it to `demo/astronomy-relate-store/`. The app opens that directory read-only; it does not initialize or overwrite the snapshot.
+
+Use Relate's Python API to open the extracted store and inspect its nodes and directed relationships:
+
+```bash
+.venv-relate/bin/python - <<'PY'
+import relate
+
+connection = relate.connect("demo/astronomy-relate-store", read_only=True)
+try:
+    for label in ("Service", "Resource", "Team", "Runbook"):
+        rows = connection.execute(
+            f"MATCH (n:{label}) RETURN n.id AS id, n.name AS name ORDER BY id"
+        ).fetchall()
+        print(label, rows)
+    for relation in ("DEPENDS_ON", "OWNED_BY", "HAS_RUNBOOK"):
+        rows = connection.execute(
+            f"MATCH (a)-[:{relation}]->(b) "
+            "RETURN a.id AS source, b.id AS target ORDER BY source, target"
+        ).fetchall()
+        print(relation, rows)
+finally:
+    connection.close()
+PY
+```
+
+The API calls and read-only mode above match Relate 1.6.0 and the application's `relate.connect(str(path), read_only=True)` usage. For reproducibility and graph checks, run `verify_dataset.py` as shown in Quick Start. The extracted snapshot contains simulated demo information, not production data.
+
+## Demo scenarios
+
+Choose four hops and analyze each resource. PostgreSQL (`astronomy-db`) returns **1 direct** service (`product-catalog`) and **3 indirect** services (`checkout`, `frontend`, `recommendation`). Valkey (`valkey-cart`) returns **1 direct** service (`cart`) and **2 indirect** services (`checkout`, `frontend`). These results describe potential impact in the declared dependency graph; they are not real-time failure detection, evidence of an actual outage, or proof of real failure propagation. Services not reached within the selected graph and depth are not thereby proven healthy.
+
+The resource preset buttons select the resource and run the four-hop query when available. Selecting a service shows its paths; selecting a path or edge opens the related `edges.json` evidence and pinned source references. Evidence is a companion file, not stored in Relate. The application matches it only when catalog nodes, properties and relationships match the curated snapshot; that match does not independently prove the store's origin. Evidence describes configured endpoints, not observed traffic. For the timed walkthrough and recording cues, see the [demo script](docs/demo-script.md).
+
+## Backstage Smoke Test
+
+The original small fixture remains separate from the official demo. Choose another fresh path:
+
+```bash
+export SMOKE_DB="$PWD/data/backstage-smoke-demo"
+.venv-relate/bin/python -m service_impact.demo --db "$SMOKE_DB"
+.venv-relate/bin/python -m service_impact.cli analyze --db "$SMOKE_DB" --resource resource:default/postgres --max-depth 4
+.venv-relate/bin/python -m service_impact.web_app --db "$SMOKE_DB" --port 8502
+```
+
+The existing `./scripts/start-demo.sh` is also the **small Backstage Smoke Test** entry point; it does not initialize Astronomy Shop. Do not point it at the official demo database. The Smoke Test initializer is idempotent for its own identical fixture, whereas the Astronomy Shop initializer requires a new path. For a fresh Astronomy Shop store instead of the supplied snapshot, the initializer requires a **new, nonexistent** path and refuses to overwrite existing files, directories or symlinks:
+
+```bash
+.venv-relate/bin/python -m service_impact.astronomy --db "$PWD/demo/astronomy-shop-new-store"
+```
+
+The CLI can query the supplied snapshot extracted in Quick Start:
+
+```bash
+.venv-relate/bin/python -m service_impact.cli analyze --db "$PWD/demo/astronomy-relate-store" --resource resource:default/astronomy-db --max-depth 4 --json
+.venv-relate/bin/python -m service_impact.cli analyze --db "$PWD/demo/astronomy-relate-store" --resource resource:default/valkey-cart --max-depth 4 --json
+```
+
+## Dataset provenance and license
+
+ServiceImpact itself is licensed under the MIT License, Copyright (c) 2026 Yu Ding; see the root [LICENSE](LICENSE). Third-party source material in `data/otel-catalog/` is derived from connection configuration in [OpenTelemetry Astronomy Shop at commit `d5e2bd7d51a042c279bc3dd50389de20ce92f140`](https://github.com/open-telemetry/opentelemetry-demo/tree/d5e2bd7d51a042c279bc3dd50389de20ce92f140) and remains under Apache-2.0. The full upstream license is retained at [data/otel-catalog/LICENSE](data/otel-catalog/LICENSE); it applies to that third-party material and does not replace the MIT license for ServiceImpact-authored project material. See [dataset README](data/otel-catalog/README.md), [edge evidence](data/otel-catalog/provenance/edges.json), [provenance manifest](data/otel-catalog/provenance/manifest.md) and [Ground Truth](data/otel-catalog/provenance/scenarios.json). The 10 services, 2 resources and selected configured dependencies are a deliberately incomplete projection; no runtime traces were collected. The 2 owners and 2 runbooks are simulated ServiceImpact demo material, not OpenTelemetry teams or operational instructions. Kafka's asynchronous scenario is excluded from automated acceptance.
+
+## Capabilities and boundaries
+
+- **Implemented:** controlled Component/Resource/Group YAML import with reference validation and snapshot conflict detection; durable Relate graph; bounded 1–4 hop potential-impact queries; simple paths, owners and runbooks; CLI; local read-only Web interface with selectable graph paths and optional ownership overlay.
+- **Not implemented or verified:** live incident detection, actual failure propagation or causality, full Backstage schema, Kafka event semantics, agent/LLM integration, authentication, production deployment, concurrent writers and large-graph performance. Incident/deployment graph primitives are not an incident ingestion workflow.
+- **Relate versus application:** Relate provides graph persistence, Cypher relationship queries and bounded traversal. Catalog validation, path extraction, evidence matching, impact classification, evidence presentation, demo initialization and simulated metadata are application code.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Catalog[Astronomy Shop Catalog] --> Importer[Snapshot importer]
+  Importer --> Relate[(Relate graph)]
+  Init[New database initializer] --> Relate
+  Browser[Local browser] --> Web[Read-only Web interface]
+  Web --> Engine[Bounded impact engine]
+  Engine --> Relate
+```
+
+## Data model and investigation boundary
+
+Backstage `Component` entities are imported as `Service` nodes, `Group` entities as `Team` nodes, alongside `Resource` and `Runbook` nodes. A service points to a dependency through `DEPENDS_ON`, to its team through `OWNED_BY`, and to a runbook through `HAS_RUNBOOK`. The initializer adds two simulated runbooks; owners are also simulated demo metadata. In the Astronomy scenario, product-catalog has the PostgreSQL runbook and cart has the Valkey runbook. Other affected services have no runbook recorded.
+
+The impact engine uses a parameterized Relate Cypher query to obtain services that can reach the selected resource within the validated 1–4 hop bound. Python reads dependency edges and enumerates cycle-safe simple paths, classifies direct and indirect results, and queries owner/runbook context. `web_app.py` matches companion evidence against the complete catalog graph and serves the read-only local interface. Evidence is not stored in Relate. This demo does not benchmark or claim that graph queries are inherently faster.
+
+## Third-party dependencies
+
+The application uses `relate-db==1.6.0` (Relate, Apache-2.0) and `PyYAML==6.0.2` (MIT). ServiceImpact itself uses MIT; the curated Astronomy Shop source material in `data/otel-catalog/` retains its Apache-2.0 terms as described above. No LLM or paid service is needed to run the demo.
+
+## Tests
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src .venv-relate/bin/python -m unittest discover -s tests -v
+.venv-relate/bin/python -m pip check
+```
+
+The Python tests use isolated temporary databases; the HTTP test binds to loopback. The JavaScript geometry and interaction-state tests are separate scripts in `tests/` and require Node.js plus graph data supplied on standard input. Browser screenshots from local reviews are not part of the application. Original `experiments/` remain independent from the contest application code.

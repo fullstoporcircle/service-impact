@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payment
+  namespace: default
+  description: Payment
+spec:
+  type: service
+  owner: group:default/simulated-commerce-team
+  dependsOn: []

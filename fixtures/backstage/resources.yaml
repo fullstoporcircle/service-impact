@@ -1,0 +1,14 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: postgres
+  description: Primary database
+spec:
+  type: database
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: unrelated-cache
+spec:
+  type: cache

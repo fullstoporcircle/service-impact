@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: checkout
+  namespace: default
+  description: Order checkout
+spec:
+  type: service
+  owner: group:default/simulated-commerce-team
+  dependsOn:
+  - component:default/cart
+  - component:default/currency
+  - component:default/email
+  - component:default/payment
+  - component:default/product-catalog
+  - component:default/shipping

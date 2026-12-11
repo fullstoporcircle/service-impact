@@ -1,0 +1,8 @@
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: simulated-platform-team
+  namespace: default
+  description: Synthetic ServiceImpact demo owner; not an OpenTelemetry team
+spec:
+  type: team

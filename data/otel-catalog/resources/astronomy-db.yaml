@@ -1,0 +1,8 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: astronomy-db
+  namespace: default
+  description: PostgreSQL database
+spec:
+  type: database
