@@ -78,6 +78,48 @@ Choose four hops and analyze each resource. PostgreSQL (`astronomy-db`) returns 
 
 The resource preset buttons select the resource and run the four-hop query when available. Selecting a service shows its paths; selecting a path or edge opens the related `edges.json` evidence and pinned source references. Evidence is a companion file, not stored in Relate. The application matches it only when catalog nodes, properties and relationships match the curated snapshot; that match does not independently prove the store's origin. Evidence describes configured endpoints, not observed traffic. For the timed walkthrough and recording cues, see the [demo script](docs/demo-script.md).
 
+## Incident replay experiment
+
+Replay the same synthetic alert burst against the checked-in Astronomy Shop graph.
+From the repository root, use the extracted store and environment from Quick Start:
+
+```bash
+.venv-relate/bin/python -m service_impact.replay --db demo/astronomy-relate-store --fixture fixtures/incident-replay.json --case with-evidence
+.venv-relate/bin/python -m service_impact.replay --db demo/astronomy-relate-store --fixture fixtures/incident-replay.json --case topology-only
+```
+
+Both cases reuse the same graph and the same five alert records from the
+[synthetic fixture](fixtures/incident-replay.json). The only change in
+`topology-only` is removal of the three runtime records. No telemetry was
+collected from a running Astronomy Shop instance.
+
+| Case | Alert-volume baseline, first check | Graph and timeline, first check |
+| --- | --- | --- |
+| `with-evidence` | Frontend (4 alerts, versus 1 for product-catalog) | PostgreSQL (`astronomy-db`) |
+| `topology-only` | Frontend (same alerts) | No upstream priority. PostgreSQL and Valkey still have declared paths to the frontend. |
+
+The baseline counts alert records in the same inclusive replay window (seconds
+0–60) and sorts by decreasing count, then by component ID. The graph method
+uses the first frontend alert as the symptom timestamp. It reuses the Relate
+impact query (up to four hops), requires a failed resource probe and a
+matching caller-to-dependency error on every hop, and checks that those
+events occur in strictly increasing order before the symptom. The positive
+case exposes `pg-probe` (5 s), `catalog-db-error` (10 s),
+`frontend-catalog-error` (15 s), and `alert-1` (20 s) alongside the declared
+path. The catalog edges can be checked independently against
+[the configuration evidence](data/otel-catalog/provenance/edges.json).
+
+`potential_impact` lists declared paths to the symptom service for each
+resource. `supported_paths` lists paths with matching timeline records and
+their event IDs. `first_check` names an upstream resource only when exactly
+one resource has a supported path. Missing, misordered or competing evidence
+can leave this field empty. `confirmed_root_cause` stays null in every case:
+a time-ordered chain can prioritize investigation while leaving other causes
+open (for example, a shared network fault). This controlled comparison tests
+the output and its abstention rule. It supplies no production accuracy,
+latency, or improvement estimate and does not isolate each input's contribution.
+The replay assumes aligned timestamps and exact catalog IDs.
+
 ## Backstage Smoke Test
 
 The original small fixture remains separate from the official demo. Choose another fresh path:

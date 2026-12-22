@@ -1,0 +1,67 @@
+{
+  "symptom": "component:default/frontend",
+  "window_end_second": 60,
+  "cases": {
+    "with-evidence": [],
+    "topology-only": [
+      "pg-probe",
+      "catalog-db-error",
+      "frontend-catalog-error"
+    ]
+  },
+  "events": [
+    {
+      "id": "pg-probe",
+      "second": 5,
+      "kind": "probe_failure",
+      "source": "resource:default/astronomy-db",
+      "detail": "Independent PostgreSQL connectivity probe timed out"
+    },
+    {
+      "id": "catalog-db-error",
+      "second": 10,
+      "kind": "dependency_error",
+      "source": "component:default/product-catalog",
+      "target": "resource:default/astronomy-db",
+      "detail": "Product catalog reported a timeout connecting to PostgreSQL"
+    },
+    {
+      "id": "frontend-catalog-error",
+      "second": 15,
+      "kind": "dependency_error",
+      "source": "component:default/frontend",
+      "target": "component:default/product-catalog",
+      "detail": "Frontend reported a timeout calling product-catalog"
+    },
+    {
+      "id": "alert-1",
+      "second": 20,
+      "kind": "alert",
+      "source": "component:default/frontend"
+    },
+    {
+      "id": "alert-2",
+      "second": 22,
+      "kind": "alert",
+      "source": "component:default/product-catalog"
+    },
+    {
+      "id": "alert-3",
+      "second": 25,
+      "kind": "alert",
+      "source": "component:default/frontend"
+    },
+    {
+      "id": "alert-4",
+      "second": 30,
+      "kind": "alert",
+      "source": "component:default/frontend"
+    },
+    {
+      "id": "alert-5",
+      "second": 35,
+      "kind": "alert",
+      "source": "component:default/frontend"
+    }
+  ]
+}
