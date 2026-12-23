@@ -9,23 +9,167 @@
     "integrity": {
       "type": "object", "additionalProperties": false,
       "required": ["algorithm", "digest"],
-      "properties": {"algorithm": {"const": "sha256-canonical-json-v1"}, "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+      "properties": {
+        "algorithm": {"const": "sha256-canonical-json-v1"},
+        "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
     },
     "package": {
       "type": "object", "additionalProperties": true,
       "required": ["schema_version", "application_version", "investigation_id", "generated_at", "runtime", "ruleset", "analysis_rules", "graph_sha256", "input_events", "graph_snapshot", "candidate_resources", "candidate_paths", "supporting_events", "missing_evidence", "conflicting_evidence", "configuration_provenance", "ownership", "runbooks", "analysis_status", "confirmed_root_cause", "source_authenticity", "analysis"],
       "properties": {
-        "schema_version": {"const": "serviceimpact-evidence/1.1"}, "application_version": {"type": "string"},
-        "investigation_id": {"type": "string"}, "generated_at": {"type": "string", "format": "date-time"},
-        "runtime": {"type": "object"}, "ruleset": {"const": "identity-correlated-leads/1.1"}, "analysis_rules": {"type": "object"},
-        "graph_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "input_events": {"type": "array"},
-        "graph_snapshot": {"type": "object", "required": ["nodes", "edges"], "properties": {"nodes": {"type": "array"}, "edges": {"type": "array"}}},
-        "candidate_resources": {"type": "array", "items": {"type": "string"}}, "candidate_paths": {"type": "array"},
-        "supporting_events": {"type": "array"}, "missing_evidence": {"type": "array"}, "conflicting_evidence": {"type": "array"},
-        "configuration_provenance": {"type": "array"}, "ownership": {"type": "array"}, "runbooks": {"type": "array"},
-        "analysis_status": {"type": "string"}, "confirmed_root_cause": {"type": ["string", "null"]},
-        "source_authenticity": {"const": "NOT_VERIFIED"}, "analysis": {"type": "object"}
+        "schema_version": {"const": "serviceimpact-evidence/1.1"},
+        "application_version": {"type": "string", "minLength": 1},
+        "investigation_id": {"type": "string", "pattern": "^si-[a-f0-9]{24}$"},
+        "generated_at": {"type": "string", "format": "date-time"},
+        "runtime": {"$ref": "#/$defs/runtime"},
+        "ruleset": {"const": "identity-correlated-leads/1.1"},
+        "analysis_rules": {"$ref": "#/$defs/analysisRules"},
+        "graph_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "input_events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+        "graph_snapshot": {"$ref": "#/$defs/graphSnapshot"},
+        "candidate_resources": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "candidate_paths": {"type": "array", "items": {"$ref": "#/$defs/candidatePath"}},
+        "supporting_events": {"type": "array", "items": {"$ref": "#/$defs/supportingEvidence"}},
+        "missing_evidence": {"type": "array", "items": {"$ref": "#/$defs/missingEvidence"}},
+        "conflicting_evidence": {"type": "array", "items": {"$ref": "#/$defs/conflictingEvidence"}},
+        "configuration_provenance": {"type": "array", "items": {"$ref": "#/$defs/configurationProvenance"}},
+        "ownership": {"type": "array", "items": {"$ref": "#/$defs/ownership"}},
+        "runbooks": {"type": "array", "items": {"$ref": "#/$defs/runbooks"}},
+        "analysis_status": {"enum": ["prioritize_investigation", "multiple_supported_candidates", "insufficient_or_conflicting_evidence", "multiple_incidents"]},
+        "confirmed_root_cause": {"type": ["string", "null"]},
+        "event_origin_note": {"type": "string"},
+        "source_authenticity": {"const": "NOT_VERIFIED"},
+        "analysis": {"$ref": "#/$defs/analysis"}
       }
+    }
+  },
+  "$defs": {
+    "runtime": {
+      "type": "object", "additionalProperties": false, "required": ["python", "relate"],
+      "properties": {"python": {"type": "string"}, "relate": {"type": "string"}}
+    },
+    "analysisRules": {
+      "type": "object", "additionalProperties": false, "required": ["id", "description"],
+      "properties": {"id": {"const": "identity-correlated-leads/1.1"}, "description": {"type": "string", "minLength": 1}}
+    },
+    "event": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type", "source"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "type": {"enum": ["alert", "probe_failure", "dependency_error"]},
+        "source": {"type": "string", "minLength": 1}, "target": {"type": "string"},
+        "timestamp": {"type": "string", "format": "date-time"}, "event_time": {"type": "string", "format": "date-time"},
+        "observed_time": {"type": "string", "format": "date-time"}, "source_ref": {"type": "string"}, "detail": {"type": "string"},
+        "trace_id": {"type": "string"}, "span_id": {"type": "string"}, "parent_span_id": {"type": "string"},
+        "request_id": {"type": "string"}, "correlation_id": {"type": "string"}, "incident_id": {"type": "string"}, "source_id": {"type": "string"}
+      }
+    },
+    "graphSnapshot": {
+      "type": "object", "additionalProperties": false, "required": ["nodes", "edges", "evidence_status"],
+      "properties": {
+        "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+        "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}},
+        "evidence_status": {"type": "string"}
+      }
+    },
+    "node": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "kind", "name", "namespace", "description", "entity_type", "runbooks"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1}, "kind": {"enum": ["Service", "Resource", "Team"]},
+        "name": {"type": "string"}, "namespace": {"type": "string"}, "description": {"type": "string"},
+        "entity_type": {"type": "string"}, "runbooks": {"type": "array", "items": {"$ref": "#/$defs/runbookItem"}}
+      }
+    },
+    "runbookItem": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "description"],
+      "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "description": {"type": "string"}}
+    },
+    "edge": {
+      "type": "object", "additionalProperties": false, "required": ["source", "target", "type"],
+      "properties": {"source": {"type": "string"}, "target": {"type": "string"}, "type": {"enum": ["DEPENDS_ON", "OWNED_BY"]}, "evidence": {"type": "object"}}
+    },
+    "candidatePath": {
+      "type": "object", "additionalProperties": false, "required": ["resource", "path", "state"],
+      "properties": {"resource": {"type": "string"}, "path": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "state": {"$ref": "#/$defs/candidateState"}}
+    },
+    "candidateState": {"enum": ["trace_correlated", "request_correlated", "conflicting_evidence", "temporal_coincidence", "insufficient_evidence"]},
+    "supportingEvidence": {
+      "type": "object", "additionalProperties": false, "required": ["resource", "event_ids"],
+      "properties": {"resource": {"type": "string"}, "event_ids": {"type": "array", "minItems": 1, "items": {"type": "string"}}}
+    },
+    "missingEvidence": {
+      "type": "object", "additionalProperties": false, "required": ["resource", "items"],
+      "properties": {"resource": {"type": "string"}, "items": {"type": "array", "items": {"type": "string"}}}
+    },
+    "conflictingEvidence": {
+      "type": "object", "additionalProperties": false, "required": ["resource", "items"],
+      "properties": {"resource": {"type": "string"}, "items": {"type": "array", "items": {"type": "string"}}}
+    },
+    "configurationProvenance": {
+      "type": "object", "additionalProperties": false, "required": ["source", "target"],
+      "properties": {"source": {"type": "string"}, "target": {"type": "string"}, "evidence": {"type": ["object", "null"]}}
+    },
+    "ownership": {
+      "type": "object", "additionalProperties": false, "required": ["source", "owner"],
+      "properties": {"source": {"type": "string"}, "owner": {"type": "string"}, "evidence": {"type": ["object", "null"]}}
+    },
+    "runbooks": {
+      "type": "object", "additionalProperties": false, "required": ["service", "items"],
+      "properties": {"service": {"type": "string"}, "items": {"type": "array", "items": {"$ref": "#/$defs/runbookItem"}}}
+    },
+    "analysis": {
+      "type": "object", "additionalProperties": false,
+      "required": ["symptom", "status", "events", "candidates", "incident_contexts", "next_steps", "confirmed_root_cause", "method_limit"],
+      "properties": {
+        "symptom": {"type": "string"}, "status": {"$ref": "#/$defs/analysisStatus"},
+        "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+        "candidates": {"type": "array", "items": {"$ref": "#/$defs/analysisCandidate"}},
+        "incident_contexts": {"type": "array", "items": {"$ref": "#/$defs/incidentContext"}},
+        "next_steps": {"type": "array", "items": {"$ref": "#/$defs/nextStep"}},
+        "confirmed_root_cause": {"type": ["string", "null"]}, "method_limit": {"type": "string"}
+      }
+    },
+    "analysisStatus": {"enum": ["prioritize_investigation", "multiple_supported_candidates", "insufficient_or_conflicting_evidence", "multiple_incidents"]},
+    "analysisCandidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["resource", "path", "state", "correlation", "events", "missing", "conflicts", "context_id"],
+      "properties": {
+        "resource": {"type": "string"}, "path": {"type": "array", "items": {"type": "string"}},
+        "state": {"$ref": "#/$defs/candidateState"}, "correlation": {"type": ["string", "null"]},
+        "events": {"type": "array", "items": {"$ref": "#/$defs/event"}}, "missing": {"type": "array", "items": {"type": "string"}},
+        "conflicts": {"type": "array", "items": {"type": "string"}}, "context_id": {"type": "string"}
+      }
+    },
+    "incidentContext": {
+      "type": "object", "additionalProperties": false, "required": ["context_id", "symptom", "alert_id", "status", "candidates"],
+      "properties": {
+        "context_id": {"type": "string"}, "incident_id": {"type": ["string", "null"]}, "symptom": {"type": "string"},
+        "alert_id": {"type": "string"}, "status": {"$ref": "#/$defs/analysisStatus"},
+        "identity_checks": {"type": "array", "items": {"$ref": "#/$defs/identityCheck"}},
+        "candidates": {"type": "array", "items": {"$ref": "#/$defs/analysisCandidate"}}
+      }
+    },
+    "identityCheck": {
+      "type": "object", "additionalProperties": false, "required": ["event_id", "status", "fields"],
+      "properties": {
+        "event_id": {"type": "string"}, "status": {"enum": ["MATCH", "CONFLICT", "UNKNOWN"]},
+        "fields": {
+          "type": "object", "additionalProperties": false,
+          "required": ["incident_id", "trace_id", "request_id", "correlation_id"],
+          "properties": {
+            "incident_id": {"enum": ["MATCH", "CONFLICT", "UNKNOWN"]},
+            "trace_id": {"enum": ["MATCH", "CONFLICT", "UNKNOWN"]},
+            "request_id": {"enum": ["MATCH", "CONFLICT", "UNKNOWN"]},
+            "correlation_id": {"enum": ["MATCH", "CONFLICT", "UNKNOWN"]}
+          }
+        }
+      }
+    },
+    "nextStep": {
+      "type": "object", "additionalProperties": false, "required": ["action", "evidence"],
+      "properties": {"action": {"type": "string"}, "evidence": {"type": "string"}}
     }
   }
 }

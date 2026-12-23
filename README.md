@@ -20,7 +20,7 @@ The official demo uses the included persistent Relate store. This clone → inst
 git clone https://github.com/fullstoporcircle/service-impact.git
 cd service-impact
 python3 -m venv .venv-relate
-.venv-relate/bin/python -m pip install 'relate-db==1.6.0' 'PyYAML==6.0.2'
+.venv-relate/bin/python -m pip install 'relate-db==1.6.0' 'PyYAML==6.0.2' 'jsonschema>=4.21,<5'
 export PYTHONPATH="$PWD/src"
 mkdir -p demo/astronomy-relate-store
 python3 -m zipfile -e demo/astronomy-relate-store.zip demo/astronomy-relate-store

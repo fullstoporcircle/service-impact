@@ -7,7 +7,7 @@ name = "service-impact"
 version = "2.1.0"
 description = "Evidence-driven potential incident impact analysis with Relate"
 requires-python = ">=3.11"
-dependencies = ["relate-db==1.6.0", "PyYAML==6.0.2"]
+dependencies = ["relate-db==1.6.0", "PyYAML==6.0.2", "jsonschema>=4.21,<5"]
 
 [project.scripts]
 service-impact = "service_impact.cli:main"
@@ -18,4 +18,4 @@ service-impact-benchmark = "service_impact.benchmark:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-service_impact = ["web/*.html", "web/*.css", "web/*.js"]
+service_impact = ["web/*.html", "web/*.css", "web/*.js", "schemas/*.json"]

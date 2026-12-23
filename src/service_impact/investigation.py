@@ -7,6 +7,19 @@ class IncidentInputError(ValueError):
     """The submitted event payload is malformed or references invalid entities."""
 
 
+IDENTITY_FIELDS = ("incident_id", "trace_id", "request_id", "correlation_id")
+
+
+def compare_identity(alert: dict, event: dict) -> dict:
+    """Compare every identity supplied by both records without imputing missing values."""
+    fields = {}
+    for field in IDENTITY_FIELDS:
+        left, right = alert.get(field), event.get(field)
+        fields[field] = "UNKNOWN" if not left or not right else "MATCH" if left == right else "CONFLICT"
+    status = "CONFLICT" if "CONFLICT" in fields.values() else "MATCH" if "MATCH" in fields.values() else "UNKNOWN"
+    return {"event_id": event["id"], "status": status, "fields": fields}
+
+
 def _parse_time(value, event_id, field, required=False):
     if value is None and not required:
         return None
@@ -82,12 +95,11 @@ def investigate(connection, payload: dict) -> dict:
         if e.get("span_id") and len(span_index[(e.get("trace_id"), e["span_id"])]) > 1:
             e["_conflict"] = "duplicate_span_id"
 
-    # Each alert is its own investigation context. Explicit identity narrows event scope.
+    # Each alert is its own investigation context. Every shared identity must agree.
     contexts, flattened = [], []
     for alert in sorted(alerts, key=lambda e: (e["_time"] or datetime.min.replace(tzinfo=__import__('datetime').timezone.utc), e["id"])):
-        identity_field = next((f for f in ("incident_id", "trace_id", "request_id", "correlation_id") if alert.get(f)), None)
-        identity_value = alert.get(identity_field) if identity_field else None
-        scoped = [e for e in events if e is alert or (identity_field and e.get(identity_field) == identity_value)]
+        identity_checks = {event["id"]: compare_identity(alert, event) for event in events}
+        scoped = [event for event in events if event is alert or identity_checks[event["id"]]["status"] == "MATCH"]
         symptom = alert["source"]
         candidates = []
         for resource in sorted(k for k, v in entities.items() if v["kind"] == "Resource"):
@@ -98,10 +110,21 @@ def investigate(connection, payload: dict) -> dict:
                 hops = []
                 for source, target in required:
                     hops.append(next((e for e in scoped if e["type"] == "dependency_error" and e["source"] == source and e.get("target") == target), None))
+                relevant_conflicts = []
+                for event in events:
+                    if identity_checks[event["id"]]["status"] != "CONFLICT":
+                        continue
+                    is_probe = event["type"] == "probe_failure" and event["source"] == resource
+                    is_hop = event["type"] == "dependency_error" and (event["source"], event.get("target")) in required
+                    if is_probe or is_hop:
+                        fields = [field for field, status_value in identity_checks[event["id"]]["fields"].items()
+                                  if status_value == "CONFLICT"]
+                        relevant_conflicts.extend(f"identity_conflict:{event['id']}:{field}" for field in fields)
                 trace_valid = bool(alert.get("trace_id")) and bool(probes) and all(hops)
                 request_key = "request_id" if alert.get("request_id") else "correlation_id" if alert.get("correlation_id") else None
                 request_valid = bool(request_key) and bool(probes) and all(hops)
                 conflicts = [e.get("_conflict") for e in [*probes, *(x for x in hops if x), alert] if e.get("_conflict")]
+                conflicts.extend(relevant_conflicts)
                 if trace_valid:
                     chain = [*probes[:1], *hops]
                     trace_valid = all(e.get("trace_id") == alert.get("trace_id") and e.get("span_id") for e in chain)
@@ -126,7 +149,8 @@ def investigate(connection, payload: dict) -> dict:
         supported = {c["resource"] for c in candidates if c["state"] in {"trace_correlated", "request_correlated"}}
         status = "prioritize_investigation" if len(supported) == 1 else "multiple_supported_candidates" if supported else "insufficient_or_conflicting_evidence"
         context = {"context_id": alert.get("incident_id") or alert.get("trace_id") or alert.get("request_id") or alert.get("correlation_id") or f"unassigned:{alert['id']}",
-            "incident_id": alert.get("incident_id"), "symptom": symptom, "alert_id": alert["id"], "status": status, "candidates": candidates}
+            "incident_id": alert.get("incident_id"), "symptom": symptom, "alert_id": alert["id"], "status": status,
+            "identity_checks": list(identity_checks.values()), "candidates": candidates}
         for candidate in candidates:
             candidate["context_id"] = context["context_id"]
         contexts.append(context)

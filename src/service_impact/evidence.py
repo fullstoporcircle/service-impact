@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 
 import relate
+from jsonschema import Draft202012Validator, FormatChecker
 
 from . import __version__
 from .graph_model import create_edge, create_node
@@ -17,6 +18,15 @@ from .investigation import investigate
 SCHEMA_VERSION = "serviceimpact-evidence/1.1"
 RULESET_VERSION = "identity-correlated-leads/1.1"
 RULESET_DESCRIPTION = "Trace parent-span or shared request/correlation identity can link declared service hops. Timestamp proximity alone is temporal coincidence, not runtime-chain evidence."
+SCHEMA_PATH = Path(__file__).resolve().parent / "schemas" / "evidence-package-1.1.schema.json"
+
+
+class EvidenceVerificationError(ValueError):
+    """Controlled verification failure with independent dimension results."""
+
+    def __init__(self, message: str, dimensions: dict):
+        super().__init__(message)
+        self.dimensions = dimensions
 
 
 def canonical_bytes(value: object) -> bytes:
@@ -66,82 +76,110 @@ def make_package(graph: dict, payload: dict, result: dict) -> dict:
     return {"package": content, "integrity": {"algorithm": "sha256-canonical-json-v1", "digest": sha256(canonical_bytes(content))}}
 
 
+def _dimensions() -> dict:
+    return {"schema_validity": "NOT_CHECKED", "content_integrity": "NOT_CHECKED",
+            "replay_consistency": "NOT_CHECKED", "source_authenticity": "NOT_VERIFIED"}
+
+
+def _fail(message: str, dimensions: dict):
+    raise EvidenceVerificationError(message, dimensions)
+
+
 def verify_package(document: dict) -> dict:
-    if not isinstance(document, dict) or set(document) != {"package", "integrity"}:
-        raise ValueError("Expected evidence package envelope with package and integrity fields.")
-    content, integrity = document["package"], document["integrity"]
-    if not isinstance(content, dict) or not isinstance(integrity, dict):
-        raise ValueError("Malformed evidence package envelope.")
-    expected = sha256(canonical_bytes(content))
-    if integrity.get("algorithm") != "sha256-canonical-json-v1" or integrity.get("digest") != expected:
-        raise ValueError("Evidence package integrity check failed.")
-    if content.get("schema_version") != SCHEMA_VERSION or content.get("ruleset") != RULESET_VERSION:
-        raise ValueError("Unsupported evidence schema or ruleset version.")
-    if content.get("analysis_rules") != {"id": RULESET_VERSION, "description": RULESET_DESCRIPTION}:
-        raise ValueError("Analysis rules description does not match the ruleset.")
-    required = {"schema_version": str, "application_version": str, "investigation_id": str, "generated_at": str,
-        "runtime": dict, "ruleset": str, "analysis_rules": dict, "graph_sha256": str, "input_events": list,
-        "graph_snapshot": dict, "candidate_resources": list, "candidate_paths": list, "supporting_events": list,
-        "missing_evidence": list, "conflicting_evidence": list, "configuration_provenance": list,
-        "ownership": list, "runbooks": list, "analysis_status": str, "confirmed_root_cause": (str, type(None)),
-        "source_authenticity": str, "analysis": dict}
-    for key, kind in required.items():
-        if key not in content:
-            raise ValueError(f"Evidence package is missing required field: {key}.")
-        if not isinstance(content[key], kind):
-            raise ValueError(f"Evidence package field has invalid type: {key}.")
-    snapshot = content.get("graph_snapshot")
-    if not isinstance(snapshot, dict) or content.get("graph_sha256") != sha256(canonical_bytes(snapshot)):
-        raise ValueError("Graph snapshot digest does not match.")
-    identity={"graph":snapshot,"events":content.get("input_events"),"ruleset":RULESET_VERSION}
-    if content.get("investigation_id") != "si-"+sha256(canonical_bytes(identity))[:24]:
-        raise ValueError("Investigation ID does not match the exported inputs.")
-    if not isinstance(snapshot.get("nodes"), list) or not isinstance(snapshot.get("edges"), list):
-        raise ValueError("Graph snapshot is incomplete.")
-    connection = relate.connect(":memory:")
+    dimensions = _dimensions()
     try:
-        ids = set()
-        for node in snapshot["nodes"]:
-            if not isinstance(node.get("id"), str) or node["id"] in ids:
-                raise ValueError("Invalid or duplicate graph entity in snapshot.")
-            ids.add(node["id"])
-        replay_ids=set()
-        for node in snapshot["nodes"]:
-            if node.get("kind") not in {"Service", "Resource"}: continue
-            replay_ids.add(node["id"])
-            create_node(connection, node["kind"], {"id": node["id"], "name": node.get("name", ""),
-                         "namespace": "evidence-export", "description": "", "entity_type": ""})
-        for edge in snapshot["edges"]:
-            if edge.get("type") != "DEPENDS_ON": continue
-            if edge.get("source") not in replay_ids or edge.get("target") not in replay_ids:
-                raise ValueError("Invalid dependency edge in graph snapshot.")
-            create_edge(connection, edge["source"], edge["target"], "DEPENDS_ON")
-        replayed = investigate(connection, {"events": content.get("input_events")})
-    finally:
-        connection.close()
-    matches = canonical_bytes(replayed) == canonical_bytes(content.get("analysis"))
-    if not matches:
-        raise ValueError("Replayed analysis differs from the exported result.")
-    candidates=replayed.get("candidates",[])
-    derived={
-        "candidate_resources":sorted({c["resource"] for c in candidates}),
-        "candidate_paths":[{"resource":c["resource"],"path":c["path"],"state":c["state"]} for c in candidates],
-        "supporting_events":[{"resource":c["resource"],"event_ids":[e["id"] for e in c["events"]]} for c in candidates if c["state"] in {"trace_correlated","request_correlated"}],
-        "analysis_status":replayed.get("status"),
-        "confirmed_root_cause":replayed.get("confirmed_root_cause"),
-        "missing_evidence":[{"resource":c["resource"],"items":c["missing"]} for c in candidates if c.get("missing")],
-        "conflicting_evidence":[{"resource":c["resource"],"items":c.get("conflicts",[])} for c in candidates if c.get("conflicts")],
-    }
-    provenance=[{"source":e["source"],"target":e["target"],"evidence":e.get("evidence")} for e in snapshot["edges"] if e["type"]=="DEPENDS_ON"]
-    ownership=[{"source":e["source"],"owner":e["target"],"evidence":e.get("evidence")} for e in snapshot["edges"] if e["type"]=="OWNED_BY"]
-    runbooks=[{"service":n["id"],"items":n.get("runbooks",[])} for n in snapshot["nodes"] if n.get("runbooks")]
-    derived.update(configuration_provenance=provenance, ownership=ownership, runbooks=runbooks)
-    for key,value in derived.items():
-        if canonical_bytes(content.get(key)) != canonical_bytes(value):
-            raise ValueError(f"Exported {key} does not match the replayed analysis.")
-    return {"valid": True, "replayed": True, "content_integrity": "VALID", "schema_validity": "VALID", "source_authenticity": "NOT_VERIFIED", "replay_consistency": "MATCH",
-            "investigation_id": content["investigation_id"],
-            "graph_sha256": content["graph_sha256"], "analysis_sha256": sha256(canonical_bytes(replayed))}
+        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(schema, format_checker=FormatChecker())
+        errors = sorted(validator.iter_errors(document), key=lambda error: tuple(str(p) for p in error.absolute_path))
+        if errors:
+            first = errors[0]
+            location = ".".join(str(part) for part in first.absolute_path) or "$"
+            dimensions["schema_validity"] = "INVALID"
+            _fail(f"Evidence package schema validation failed at {location}: {first.message}", dimensions)
+        dimensions["schema_validity"] = "VALID"
+
+        content, integrity = document["package"], document["integrity"]
+        expected = sha256(canonical_bytes(content))
+        if integrity["digest"] != expected:
+            dimensions["content_integrity"] = "INVALID"
+            _fail("Evidence package integrity check failed.", dimensions)
+        dimensions["content_integrity"] = "VALID"
+        if content["analysis_rules"] != {"id": RULESET_VERSION, "description": RULESET_DESCRIPTION}:
+            dimensions["content_integrity"] = "INVALID"
+            _fail("Analysis rules description does not match the ruleset.", dimensions)
+        snapshot = content["graph_snapshot"]
+        if content["graph_sha256"] != sha256(canonical_bytes(snapshot)):
+            dimensions["content_integrity"] = "INVALID"
+            _fail("Graph snapshot digest does not match.", dimensions)
+        identity = {"graph": snapshot, "events": content["input_events"], "ruleset": RULESET_VERSION}
+        if content["investigation_id"] != "si-" + sha256(canonical_bytes(identity))[:24]:
+            dimensions["content_integrity"] = "INVALID"
+            _fail("Investigation ID does not match the exported inputs.", dimensions)
+
+        connection = relate.connect(":memory:")
+        try:
+            ids = set()
+            for node in snapshot["nodes"]:
+                if node["id"] in ids:
+                    dimensions["replay_consistency"] = "MISMATCH"
+                    _fail("Invalid or duplicate graph entity in snapshot.", dimensions)
+                ids.add(node["id"])
+            replay_ids = set()
+            for node in snapshot["nodes"]:
+                if node["kind"] not in {"Service", "Resource"}:
+                    continue
+                replay_ids.add(node["id"])
+                create_node(connection, node["kind"], {"id": node["id"], "name": node["name"],
+                             "namespace": "evidence-export", "description": "", "entity_type": ""})
+            for edge in snapshot["edges"]:
+                if edge["type"] != "DEPENDS_ON":
+                    continue
+                if edge["source"] not in replay_ids or edge["target"] not in replay_ids:
+                    dimensions["replay_consistency"] = "MISMATCH"
+                    _fail("Invalid dependency edge in graph snapshot.", dimensions)
+                create_edge(connection, edge["source"], edge["target"], "DEPENDS_ON")
+            replayed = investigate(connection, {"events": content["input_events"]})
+        finally:
+            connection.close()
+        replayed_comparison = replayed
+        # 2.1.1 packages predate the additive per-field identity diagnostics.
+        # Keep them replayable when their investigation result is otherwise unchanged.
+        stored_contexts = content["analysis"].get("incident_contexts", [])
+        if stored_contexts and all("identity_checks" not in context for context in stored_contexts):
+            replayed_comparison = json.loads(canonical_bytes(replayed).decode("utf-8"))
+            for context in replayed_comparison.get("incident_contexts", []):
+                context.pop("identity_checks", None)
+        if canonical_bytes(replayed_comparison) != canonical_bytes(content["analysis"]):
+            dimensions["replay_consistency"] = "MISMATCH"
+            _fail("Replayed analysis differs from the exported result.", dimensions)
+        candidates = replayed.get("candidates", [])
+        derived = {
+            "candidate_resources": sorted({c["resource"] for c in candidates}),
+            "candidate_paths": [{"resource": c["resource"], "path": c["path"], "state": c["state"]} for c in candidates],
+            "supporting_events": [{"resource": c["resource"], "event_ids": [e["id"] for e in c["events"]]} for c in candidates if c["state"] in {"trace_correlated", "request_correlated"}],
+            "analysis_status": replayed.get("status"), "confirmed_root_cause": replayed.get("confirmed_root_cause"),
+            "missing_evidence": [{"resource": c["resource"], "items": c["missing"]} for c in candidates if c.get("missing")],
+            "conflicting_evidence": [{"resource": c["resource"], "items": c.get("conflicts", [])} for c in candidates if c.get("conflicts")],
+        }
+        derived["configuration_provenance"] = [{"source": e["source"], "target": e["target"], "evidence": e.get("evidence")} for e in snapshot["edges"] if e["type"] == "DEPENDS_ON"]
+        derived["ownership"] = [{"source": e["source"], "owner": e["target"], "evidence": e.get("evidence")} for e in snapshot["edges"] if e["type"] == "OWNED_BY"]
+        derived["runbooks"] = [{"service": n["id"], "items": n.get("runbooks", [])} for n in snapshot["nodes"] if n.get("runbooks")]
+        for key, value in derived.items():
+            if canonical_bytes(content.get(key)) != canonical_bytes(value):
+                dimensions["replay_consistency"] = "MISMATCH"
+                _fail(f"Exported {key} does not match the replayed analysis.", dimensions)
+        dimensions["replay_consistency"] = "MATCH"
+        return {"verification_status": "CHECKS_PASSED", **dimensions,
+                "replayed": True,
+                "investigation_id": content["investigation_id"], "graph_sha256": content["graph_sha256"],
+                "analysis_sha256": sha256(canonical_bytes(replayed)),
+                "source_authenticity_note": "SHA-256 checks content consistency and does not authenticate the source."}
+    except EvidenceVerificationError:
+        raise
+    except Exception as exc:
+        dimensions["replay_consistency"] = "ERROR" if dimensions["content_integrity"] == "VALID" else dimensions["replay_consistency"]
+        _fail(f"Verification failed safely ({type(exc).__name__}): {exc}", dimensions)
 
 
 def write_package(path: str | Path, document: dict) -> None:
@@ -157,8 +195,11 @@ def main(argv: list[str] | None = None) -> int:
         document = json.loads(Path(args.verify).read_text(encoding="utf-8"))
         print(json.dumps(verify_package(document), ensure_ascii=False, indent=2))
         return 0
-    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError, relate.Error) as exc:
-        print(f"Verification failed: {exc}", file=sys.stderr)
+    except EvidenceVerificationError as exc:
+        print(json.dumps({"verification_status": "REJECTED", **exc.dimensions, "message": str(exc)}, ensure_ascii=False, indent=2), file=sys.stderr)
+        return 1
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(json.dumps({"verification_status": "REJECTED", **_dimensions(), "message": f"Verification failed safely: {exc}"}, ensure_ascii=False, indent=2), file=sys.stderr)
         return 1
 
 

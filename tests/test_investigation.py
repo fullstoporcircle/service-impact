@@ -74,6 +74,9 @@ class InvestigationTests(unittest.TestCase):
         result = investigate(self.connection, data)
         self.assertTrue(all(item["state"] == "temporal_coincidence" for item in result["candidates"]))
         self.assertEqual(result["status"], "insufficient_or_conflicting_evidence")
+        self.assertTrue(all(check["status"] == "UNKNOWN"
+                            for check in result["incident_contexts"][0]["identity_checks"]
+                            if check["event_id"] != data["events"][-1]["id"]))
 
     def test_different_request_ids_do_not_join_by_time(self):
         data = json.loads(json.dumps(self.payload))
@@ -133,3 +136,62 @@ class InvestigationTests(unittest.TestCase):
         self.assertEqual(result["status"], "multiple_supported_candidates")
         self.assertEqual({row["resource"] for row in result["candidates"] if row["state"] == "request_correlated"},
                          {"resource:default/astronomy-db", "resource:default/valkey-cart"})
+
+    def test_shared_incident_does_not_override_conflicting_request_or_trace(self):
+        for field, bad_value in (("request_id", "req-other"), ("trace_id", "trace-other")):
+            data = json.loads(json.dumps(self.payload))
+            for event in data["events"]:
+                event.update(incident_id="incident-shared", trace_id="trace-1", request_id="req-1")
+            data["events"][1][field] = bad_value
+            with self.subTest(field=field):
+                result = investigate(self.connection, data)
+                self.assertFalse(any(c["state"] in {"trace_correlated", "request_correlated"}
+                                     for c in result["candidates"]))
+                self.assertTrue(any("identity_conflict" in conflict for c in result["candidates"]
+                                    for conflict in c["conflicts"]))
+
+    def test_shared_request_does_not_override_conflicting_correlation(self):
+        data = json.loads(json.dumps(self.payload))
+        for event in data["events"]:
+            event.update(request_id="req-1", correlation_id="corr-1")
+        data["events"][2]["correlation_id"] = "corr-other"
+        result = investigate(self.connection, data)
+        self.assertFalse(any(c["state"] == "request_correlated" for c in result["candidates"]))
+
+    def test_partial_identity_fields_are_unknown_and_single_identity_can_match(self):
+        data = json.loads(json.dumps(self.payload))
+        for event in data["events"]:
+            event.pop("request_id", None)
+            event["incident_id"] = "incident-1"
+        data["events"][0].pop("incident_id")
+        result = investigate(self.connection, data)
+        checks = result["incident_contexts"][0]["identity_checks"]
+        probe = next(check for check in checks if check["event_id"] == data["events"][0]["id"])
+        self.assertEqual(probe["status"], "UNKNOWN")
+        self.assertEqual(result["status"], "insufficient_or_conflicting_evidence")
+        # A single shared request identifier is sufficient for the legacy request path.
+        data["events"] = json.loads(json.dumps(self.payload["events"]))
+        for event in data["events"]:
+            event["request_id"] = "only-id"
+        data["events"][-1]["correlation_id"] = "alert-only"
+        result = investigate(self.connection, data)
+        self.assertIn("request_correlated", {c["state"] for c in result["candidates"]})
+        checks = result["incident_contexts"][0]["identity_checks"]
+        alert_check = next(check for check in checks if check["event_id"] == data["events"][-1]["id"])
+        self.assertEqual(alert_check["status"], "MATCH")
+        hop_check = next(check for check in checks if check["event_id"] == data["events"][1]["id"])
+        self.assertEqual(hop_check["fields"]["correlation_id"], "UNKNOWN")
+
+    def test_all_identity_fields_match_and_multiple_conflicts_are_reported(self):
+        data = json.loads(json.dumps(self.payload))
+        for event in data["events"]:
+            event.update(incident_id="i-1", trace_id="t-1", request_id="r-1", correlation_id="c-1")
+        result = investigate(self.connection, data)
+        self.assertIn("request_correlated", {c["state"] for c in result["candidates"]})
+        data["events"][1].update(trace_id="t-x", correlation_id="c-x")
+        result = investigate(self.connection, data)
+        self.assertFalse(any(c["state"] in {"trace_correlated", "request_correlated"}
+                             for c in result["candidates"]))
+        reported = [value for c in result["candidates"] for value in c["conflicts"]]
+        self.assertTrue(any("trace_id" in item for item in reported))
+        self.assertTrue(any("correlation_id" in item for item in reported))
