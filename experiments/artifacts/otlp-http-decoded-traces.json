@@ -1,0 +1,1655 @@
+[
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-a"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "aD8u1U2CKtdSobxbqq66XQ==",
+                "spanId": "6+pi1QnWx/o=",
+                "name": "GET /work",
+                "kind": "SPAN_KIND_SERVER",
+                "startTimeUnixNano": "1798010754556611262",
+                "endTimeUnixNano": "1798010754556788615",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "normal"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "timeUnixNano": "1798010754556632937",
+                    "name": "lab.request.accepted",
+                    "attributes": [
+                      {
+                        "key": "lab.synthetic",
+                        "value": {
+                          "boolValue": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "GcxpKQkgFrm1W4wwjuO0Jw==",
+                "spanId": "0SlXOl9g28s=",
+                "parentSpanId": "onSVrXLFGMk=",
+                "name": "GET service-a/work",
+                "kind": "SPAN_KIND_CLIENT",
+                "startTimeUnixNano": "1798010754537632304",
+                "endTimeUnixNano": "1798010754557455454",
+                "attributes": [
+                  {
+                    "key": "server.address",
+                    "value": {
+                      "stringValue": "127.0.0.1"
+                    }
+                  },
+                  {
+                    "key": "server.port",
+                    "value": {
+                      "intValue": "43451"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "normal"
+                    }
+                  },
+                  {
+                    "key": "http.response.status_code",
+                    "value": {
+                      "intValue": "200"
+                    }
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "GcxpKQkgFrm1W4wwjuO0Jw==",
+                "spanId": "onSVrXLFGMk=",
+                "name": "checkout normal",
+                "kind": "SPAN_KIND_SERVER",
+                "startTimeUnixNano": "1798010754537537984",
+                "endTimeUnixNano": "1798010754562719883",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "normal"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "timeUnixNano": "1798010754562711211",
+                    "name": "lab.scenario.completed",
+                    "attributes": [
+                      {
+                        "key": "lab.synthetic",
+                        "value": {
+                          "boolValue": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "payment"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "0EH2kKPibbzQp7uMF9oFTw==",
+                "spanId": "xkV5uGsNyyM=",
+                "name": "GET /work",
+                "kind": "SPAN_KIND_SERVER",
+                "startTimeUnixNano": "1798010754565486641",
+                "endTimeUnixNano": "1798010754565601378",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "failure"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "timeUnixNano": "1798010754565499731",
+                    "name": "lab.request.accepted",
+                    "attributes": [
+                      {
+                        "key": "lab.synthetic",
+                        "value": {
+                          "boolValue": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "status": {
+                  "message": "synthetic payment failure",
+                  "code": "STATUS_CODE_ERROR"
+                },
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "QmGNXzmu25TBXp5bYZJDTQ==",
+                "spanId": "pd9g41JHIi0=",
+                "parentSpanId": "RQahmL8P6OQ=",
+                "name": "GET payment/work",
+                "kind": "SPAN_KIND_CLIENT",
+                "startTimeUnixNano": "1798010754564709764",
+                "endTimeUnixNano": "1798010754566439082",
+                "attributes": [
+                  {
+                    "key": "server.address",
+                    "value": {
+                      "stringValue": "127.0.0.1"
+                    }
+                  },
+                  {
+                    "key": "server.port",
+                    "value": {
+                      "intValue": "35955"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "failure"
+                    }
+                  },
+                  {
+                    "key": "http.response.status_code",
+                    "value": {
+                      "intValue": "503"
+                    }
+                  }
+                ],
+                "status": {
+                  "message": "remote service returned error",
+                  "code": "STATUS_CODE_ERROR"
+                },
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "QmGNXzmu25TBXp5bYZJDTQ==",
+                "spanId": "RQahmL8P6OQ=",
+                "name": "checkout failure",
+                "kind": "SPAN_KIND_SERVER",
+                "startTimeUnixNano": "1798010754564653617",
+                "endTimeUnixNano": "1798010754569251166",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "failure"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "timeUnixNano": "1798010754569245989",
+                    "name": "lab.scenario.completed",
+                    "attributes": [
+                      {
+                        "key": "lab.synthetic",
+                        "value": {
+                          "boolValue": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "MyE/RtKgK43Z1mjl72Ghjw==",
+                "spanId": "KHp42yATnew=",
+                "parentSpanId": "6CHxeBexVnQ=",
+                "name": "GET slow-service/work",
+                "kind": "SPAN_KIND_CLIENT",
+                "startTimeUnixNano": "1798010754571146117",
+                "endTimeUnixNano": "1798010754612200590",
+                "attributes": [
+                  {
+                    "key": "server.address",
+                    "value": {
+                      "stringValue": "127.0.0.1"
+                    }
+                  },
+                  {
+                    "key": "server.port",
+                    "value": {
+                      "intValue": "38753"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "timeout"
+                    }
+                  },
+                  {
+                    "key": "error.type",
+                    "value": {
+                      "stringValue": "TimeoutError"
+                    }
+                  }
+                ],
+                "status": {
+                  "message": "local request timeout or connection error",
+                  "code": "STATUS_CODE_ERROR"
+                },
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "MyE/RtKgK43Z1mjl72Ghjw==",
+                "spanId": "6CHxeBexVnQ=",
+                "name": "checkout timeout",
+                "kind": "SPAN_KIND_SERVER",
+                "startTimeUnixNano": "1798010754571098034",
+                "endTimeUnixNano": "1798010754614604567",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "timeout"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "timeUnixNano": "1798010754614596492",
+                    "name": "lab.scenario.completed",
+                    "attributes": [
+                      {
+                        "key": "lab.synthetic",
+                        "value": {
+                          "boolValue": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "tvzd58FFVM8mt6fg0TEADA==",
+                "spanId": "DRZfGVfp5tU=",
+                "parentSpanId": "IeC5eca/hG8=",
+                "name": "GET service-c/work",
+                "kind": "SPAN_KIND_CLIENT",
+                "startTimeUnixNano": "1798010754616844911",
+                "endTimeUnixNano": "1798010754619107375",
+                "attributes": [
+                  {
+                    "key": "server.address",
+                    "value": {
+                      "stringValue": "127.0.0.1"
+                    }
+                  },
+                  {
+                    "key": "server.port",
+                    "value": {
+                      "intValue": "41939"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "parallel"
+                    }
+                  },
+                  {
+                    "key": "http.response.status_code",
+                    "value": {
+                      "intValue": "200"
+                    }
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-c"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "4vBL/er8GoKGGt/wUTRjIQ==",
+                "spanId": "zudxtyXYIeU=",
+                "name": "GET /work",
+                "kind": "SPAN_KIND_SERVER",
+                "startTimeUnixNano": "1798010754618072705",
+                "endTimeUnixNano": "1798010754618793621",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "parallel"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "timeUnixNano": "1798010754618086044",
+                    "name": "lab.request.accepted",
+                    "attributes": [
+                      {
+                        "key": "lab.synthetic",
+                        "value": {
+                          "boolValue": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "tvzd58FFVM8mt6fg0TEADA==",
+                "spanId": "H97RvUjW9fY=",
+                "parentSpanId": "IeC5eca/hG8=",
+                "name": "GET service-a/work",
+                "kind": "SPAN_KIND_CLIENT",
+                "startTimeUnixNano": "1798010754616497930",
+                "endTimeUnixNano": "1798010754619830220",
+                "attributes": [
+                  {
+                    "key": "server.address",
+                    "value": {
+                      "stringValue": "127.0.0.1"
+                    }
+                  },
+                  {
+                    "key": "server.port",
+                    "value": {
+                      "intValue": "43451"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "parallel"
+                    }
+                  },
+                  {
+                    "key": "http.response.status_code",
+                    "value": {
+                      "intValue": "200"
+                    }
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-a"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "s1w/SpTxe5177F1ouwSf4A==",
+                "spanId": "zOKORcLalew=",
+                "name": "GET /work",
+                "kind": "SPAN_KIND_SERVER",
+                "startTimeUnixNano": "1798010754618438044",
+                "endTimeUnixNano": "1798010754620145352",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "parallel"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "timeUnixNano": "1798010754618452762",
+                    "name": "lab.request.accepted",
+                    "attributes": [
+                      {
+                        "key": "lab.synthetic",
+                        "value": {
+                          "boolValue": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "tvzd58FFVM8mt6fg0TEADA==",
+                "spanId": "IeC5eca/hG8=",
+                "name": "checkout parallel",
+                "kind": "SPAN_KIND_SERVER",
+                "startTimeUnixNano": "1798010754616294039",
+                "endTimeUnixNano": "1798010754627660715",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "parallel"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "timeUnixNano": "1798010754627651402",
+                    "name": "lab.scenario.completed",
+                    "attributes": [
+                      {
+                        "key": "lab.synthetic",
+                        "value": {
+                          "boolValue": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "t3fWppUomjlPiuMIrNCQUA==",
+                "spanId": "aw2tTX2x1WQ=",
+                "parentSpanId": "VNL0QG1Q5dI=",
+                "name": "GET service-a/work",
+                "kind": "SPAN_KIND_CLIENT",
+                "startTimeUnixNano": "1798010754629587515",
+                "endTimeUnixNano": "1798010754630376116",
+                "attributes": [
+                  {
+                    "key": "server.address",
+                    "value": {
+                      "stringValue": "127.0.0.1"
+                    }
+                  },
+                  {
+                    "key": "server.port",
+                    "value": {
+                      "intValue": "43451"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "partial"
+                    }
+                  },
+                  {
+                    "key": "http.response.status_code",
+                    "value": {
+                      "intValue": "200"
+                    }
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "service-b"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "t3fWppUomjlPiuMIrNCQUA==",
+                "spanId": "VNL0QG1Q5dI=",
+                "name": "checkout partial",
+                "kind": "SPAN_KIND_SERVER",
+                "startTimeUnixNano": "1798010754629530998",
+                "endTimeUnixNano": "1798010754631989961",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "partial"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "timeUnixNano": "1798010754631984610",
+                    "name": "lab.scenario.completed",
+                    "attributes": [
+                      {
+                        "key": "lab.synthetic",
+                        "value": {
+                          "boolValue": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.2"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "dc781595-90d0-4c6d-84d2-3c74905f292d"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "slow-service"
+              }
+            },
+            {
+              "key": "service.namespace",
+              "value": {
+                "stringValue": "serviceimpact-lab"
+              }
+            },
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local-otel-lab"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "serviceimpact-local-lab"
+            },
+            "spans": [
+              {
+                "traceId": "578HFPKux2RlVEBXvKhx2g==",
+                "spanId": "xGyrX8o62K0=",
+                "name": "GET /work",
+                "kind": "SPAN_KIND_SERVER",
+                "startTimeUnixNano": "1798010754571747119",
+                "endTimeUnixNano": "1798010754752441712",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "url.path",
+                    "value": {
+                      "stringValue": "/work"
+                    }
+                  },
+                  {
+                    "key": "lab.scenario",
+                    "value": {
+                      "stringValue": "timeout"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "timeUnixNano": "1798010754571776327",
+                    "name": "lab.request.accepted",
+                    "attributes": [
+                      {
+                        "key": "lab.synthetic",
+                        "value": {
+                          "boolValue": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "status": {},
+                "flags": 256
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -41,7 +41,9 @@ The current `missing_evidence` output can say a hop is absent from the submitted
 ### Existing safeguards verified by code inspection
 
 - `event_time` is the only event timestamp considered for temporal display; `observed_time` is separately preserved. No clock correction is attempted.
+- Input timestamps must be timezone-aware ISO 8601 strings. Naive timestamps and conflicting legacy `timestamp` / `event_time` values are rejected. Python `datetime.fromisoformat` limits parsed precision to microseconds, so an OTel nanosecond timestamp needs preservation in a separate raw field if exact precision matters.
 - Timestamp proximity alone does not create a supported path.
+- The code does not estimate clock skew. `observed_time` is separate, while delayed export and clock uncertainty are not modeled as causal evidence.
 - Duplicate event IDs are rejected. Duplicate span IDs are retained as conflicts, but legitimate retries are not modeled separately.
 - Digests are checked before replay and source authenticity is documented as unverified, though the verifier's mutable source-authenticity field issue is covered by P1 above.
 - Historical 2.1 benchmark output is separate from 2.1.1 output.
@@ -52,12 +54,75 @@ These findings do not justify treating the 2.1.1 outputs as production-grade RCA
 
 ## Part B — browser evidence-package download acceptance
 
-Pending. This section will record an actual browser-triggered download, its path/hash/size, verifier and tamper results, or a concrete browser failure after diagnostics.
+I ran the existing web application on loopback using a fresh temporary database and performed the export through the visible browser UI. The investigation page rendered a request-linked candidate and showed `event_time` and `observed_time` separately. Clicking **Download replayable evidence JSON** triggered an actual browser download.
+
+- Download: `C:\Users\galaxy\Downloads\si-10c6e41213e66eaa22749aec.json`
+- Size: 12,785 bytes
+- SHA-256: `2E2C907297772C3AC993215A8562A3223A930F99F492BC249ABF2308E957CFBD`
+- Independent CLI verification: `valid=true`, `replayed=true`, `content_integrity=VALID`, `schema_validity=VALID`, `source_authenticity=NOT_VERIFIED`, `replay_consistency=MATCH`.
+
+The download is a JSON blob produced by the frontend after `POST /api/evidence`; the server response itself is not an attachment and does not set `Content-Disposition`. The real browser acceptance confirms the current object-URL download works in this environment. A screenshot of the rendered investigation and download control was captured in the browser session, but the CUA tool did not expose a filesystem save path, so no screenshot image is attached to this repository. The displayed session image is the visual record available for this run.
+
+Tamper checks were performed on copies of the downloaded JSON. Changing a supporting event and recomputing the package digest was rejected due to investigation-ID mismatch. Deleting required `configuration_provenance` and recomputing the digest was rejected as a missing field. A third check changed `source_authenticity` to `AUTHENTICATED` and recomputed the digest. The verifier returned `valid=true`. This reproduces the second P1 finding: the declared source-authenticity value is not constrained by the verifier even though the schema declares a constant. The positive verifier result should therefore be read with the code-review limitation above.
 
 ## Part C — OpenTelemetry feasibility research
 
-Pending. Official specification version, data model mapping, identity resolution, and a real synthetic trace experiment will be recorded after the browser export acceptance.
+### Standards and model implications
+
+The current [OTLP specification](https://opentelemetry.io/docs/specs/otlp/) is version 1.12.0. OTLP/HTTP supports protobuf and JSON encodings. The Python exporter installed for this lab exposes the protobuf HTTP exporter, so the experiment used that standard path and decoded received protobuf requests to JSON for readable checked-in artifacts. This keeps the trace generated and serialized by the real SDK instead of constructing hand-written trace JSON.
+
+OTLP/HTTP protobuf was chosen because the official SDK exporter was available and emitted standards-based requests directly. JSON decoding happens only at the local inspection receiver and does not convert the experiment into an OTLP JSON input test. Jaeger JSON and Tempo APIs were not exercised. A future adapter should start with one OTLP path and add other formats only when a concrete user source requires them.
+
+The [Trace API](https://opentelemetry.io/docs/specs/otel/trace/api/) defines Client, Server, Producer, Consumer and Internal span kinds. A client span can be parent of a remote server span, and one service may add internal spans. The [trace data model](https://opentelemetry.io/docs/specs/otel/trace/data-model/) treats parent-child relationships and span links separately. It also allows out-of-order spans and explains that incomplete data may result from sampling, filtering, loss, delay or query boundaries. Therefore a missing span cannot establish the absence of a call.
+
+The [service resource conventions](https://opentelemetry.io/docs/specs/semconv/resource/service/) identify `service.name` as required and `service.namespace` as optional. These are resource attributes, not catalog IDs. A production adapter needs an explicit, reviewed mapping such as `(service.namespace, service.name, environment)` to a stable catalog entity. `service.instance.id` is instance-level and should not be used as the logical service key. Unknown names must stay unresolved instead of being joined by string similarity.
+
+| OTel content | Current ServiceImpact model | Mapping decision / gap |
+| --- | --- | --- |
+| Trace ID, span ID, parent span ID | Some IDs are represented in event fields | Preserve exact IDs and validate all explicit identities consistently. The current P1 identity-scope bug blocks trusted correlation. |
+| Resource `service.name` and namespace | No first-class resource identity | Resolve using explicit catalog mapping. Do not infer catalog identity from a name string. |
+| Span kind, start/end time, status | No complete span model | Needed to distinguish client/server boundaries, duration and error evidence. |
+| Attributes, events and links | Partial event fields only | Preserve as source evidence or explicitly report omitted data. Links cannot be flattened into parent-child edges. |
+| Unsampled or absent spans | Not distinguishable from uninstrumented or delayed calls | Report only that a record was absent from the submitted trace set. |
+
+Official reference pages used for semantics include the [OTLP specification](https://opentelemetry.io/docs/specs/otlp/), [Tracing API](https://opentelemetry.io/docs/specs/otel/trace/api/), [Trace data model](https://opentelemetry.io/docs/specs/otel/trace/data-model/), [Tracing SDK sampling](https://opentelemetry.io/docs/specs/otel/trace/sdk/), and [service resource conventions](https://opentelemetry.io/docs/specs/semconv/resource/service/). These pages are living specifications and were consulted on 2026-12-22.
+
+### Reproducible local trace experiment
+
+`experiments/otel_local_services.py` starts five loopback-only HTTP services with real OTel SDK providers and explicit W3C trace-context propagation. The SDK exports through OTLP/HTTP protobuf to a local receiver. No Docker, hosted collector, or production telemetry is involved. Exact lab dependencies are in `experiments/requirements-otel-lab.txt`. The run recipe and limitations are in `experiments/README.md`.
+
+The completed run recorded five outcomes: service-a returned 200, payment returned synthetic 503, slow-service exceeded the client timeout, service-a and service-c returned 200 on parallel branches, and a deliberately sampled-out service-a server span left an incomplete trace while its caller still received 200. The receiver collected 16 export requests containing 16 spans in this run. Those counts describe this single synthetic run, not an accuracy or improvement benchmark. Raw decoded trace payloads and run summary are in `experiments/artifacts/otlp-http-decoded-traces.json` and `experiments/artifacts/otel-local-run-summary.json`.
+
+The summary maps three lab service names to example catalog IDs using an explicit table. `payment` and `slow-service` remain unmapped. No adapter was added to the ServiceImpact core. The experiment validates SDK instrumentation, W3C context propagation, span kinds, resources, error status, export and incomplete-trace handling. It does not validate ServiceImpact's investigation engine against general OTel topology. The reviewed P1 findings make a core adapter premature.
 
 ## Part D — competitive assessment and recommendation
 
-Pending the results of Parts B and C.
+### What the adjacent projects demonstrate
+
+- [Jaeger](https://www.jaegertracing.io/docs/2.dev/features/) already accepts OTLP, displays traces as DAGs including links, and provides service and trace exploration. A trace waterfall or service graph by itself is not a distinctive ServiceImpact contribution.
+- [Backstage's catalog graph](https://github.com/backstage/backstage/blob/master/docs/features/software-catalog/creating-the-catalog-graph.md) displays declared catalog relationships and ownership. It is useful as a source for explicit service identity mapping, while runtime telemetry remains a separate evidence source.
+- Karto's hackathon story centered on checking agent/tool evidence and showing how an evidence graph changed a particular test outcome. OpsVault focused on relating alerts, deployments and dependencies to investigate a suspect change. Their demos make an old-method failure visible. ServiceImpact's promising overlap is cross-checking declared dependencies and operational evidence with provenance, while preserving a replayable audit trail. The current project has not yet demonstrated a controlled comparison against a baseline.
+- Vine Context demonstrated offline multi-agent shared memory and conflict retention. MyHealthCoach/Klarbefund demonstrated local health-document provenance and a no-install walkthrough. Their strengths are product-specific. They are not a reason to add agents or health features to ServiceImpact.
+
+### Recommendation
+
+Keep the project positioned as an evidence-linked incident triage companion that can connect declared dependency/configuration data with supplied runtime evidence. It should complement existing observability products. The OTel experiment is a feasibility lab, not an integration claim. The potential differentiator needs a controlled replay where the static alert-volume baseline recommends one investigation order and explicit dependency plus runtime evidence changes that order, with a no-runtime-evidence case that refuses to claim root cause. That experiment should use fixed, inspectable synthetic records and define the decision criteria before measuring anything.
+
+The 2.1.1 evidence-export direction withstands the browser acceptance at a basic usability level. Its integrity and schema guarantees do not withstand the reproduced source-authenticity mutation, and its trace-correlation label exceeds what the data model proves. Do not promote those claims until the P1 findings are fixed and adversarial tests pass.
+
+### Suggested 2.2 order
+
+1. Fix identity consistency and validate the complete evidence package against the declared JSON Schema. Add tests for conflicting alert/event identities, nested malformed values, enum constants and controlled CLI rejection.
+2. Narrow trace semantics and labels. Add first-class OTel resource identity and span kind only with explicit catalog mapping and fixtures covering client/server pairs, links, parallel branches and missing spans. Keep missing telemetry distinct from a negative runtime assertion.
+3. Build the baseline-vs-evidence replay with a predeclared expected decision and a refusal case. Report the scenario and observed output. Avoid generalized accuracy or improvement percentages until there is a representative test set and an appropriate repeated-measures design.
+
+## Scope and unperformed work
+
+This review did not modify the investigation, verifier or schema implementation. It records the P1s before remediation as requested. It did not merge the Draft PR. Browser acceptance exercised the current UI and did not certify browser compatibility beyond the tested desktop session. The synthetic lab does not claim production trace completeness or root-cause accuracy.
+
+## Validation record
+
+- Existing project suite, run in WSL with `.venv-serviceimpact/bin/python -m pytest -q`: **36 passed, 13 subtests passed** in 9.45 seconds.
+- OTel lab, run in WSL with `.venv-serviceimpact/bin/python experiments/otel_local_services.py`: completed with all built-in assertions passing, 5 scenario outcomes, 16 OTLP export requests and 16 exported spans.
+- `git diff --check`: passed before final commit.
+- Browser download verifier and tamper outcomes are recorded in Part B. The changed source-authenticity declaration passing verification is an expected reproduced defect, not a passing integrity test.

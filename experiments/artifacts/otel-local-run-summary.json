@@ -1,0 +1,43 @@
+{
+  "sdk": "opentelemetry-sdk 1.46.2",
+  "protocol": "OTLP/HTTP protobuf, decoded to OTLP JSON field names for inspection",
+  "endpoint": "/v1/traces",
+  "scenarios": {
+    "normal": {
+      "service-a": 200
+    },
+    "failure": {
+      "payment": 503
+    },
+    "timeout": {
+      "slow-service": "timeout"
+    },
+    "parallel": {
+      "service-a": 200,
+      "service-c": 200
+    },
+    "partial": {
+      "service-a": 200
+    }
+  },
+  "export_requests": 16,
+  "exported_spans": 16,
+  "service_name_to_catalog_id": {
+    "service-b": "component:default/service-b",
+    "service-a": "component:default/service-a",
+    "service-c": "component:default/service-c",
+    "payment": null,
+    "slow-service": null
+  },
+  "unmapped_service_names": [
+    "payment",
+    "slow-service"
+  ],
+  "checks": [
+    "scenario outcomes",
+    "Resource.service.name",
+    "CLIENT and SERVER kinds",
+    "partial trace has client span but sampled-out service-a server span is absent"
+  ],
+  "artifact": "/mnt/c/Users/galaxy/Documents/ChatGPT/\u79cb\u62db/ServiceImpact-2.1/experiments/artifacts/otlp-http-decoded-traces.json"
+}
