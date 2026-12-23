@@ -4,9 +4,10 @@ import threading
 import unittest
 from pathlib import Path
 from http.server import HTTPServer
-from urllib.request import urlopen
+from urllib.request import urlopen, Request
 from urllib.parse import urlencode
 from service_impact.demo import initialize
+from service_impact.astronomy import initialize as initialize_astronomy
 from service_impact.web_app import handler_for, read_connection, analyze
 from service_impact.impact import impact
 from service_impact.graph_model import create_node
@@ -41,13 +42,32 @@ class WebTests(unittest.TestCase):
             finally: c.close()
     def test_http(self):
         with tempfile.TemporaryDirectory() as d:
-            path=Path(d)/'db'; initialize(path)
+            path=Path(d)/'db'; initialize_astronomy(path)
             server=HTTPServer(('127.0.0.1',0),handler_for(path))
             thread=threading.Thread(target=server.serve_forever,daemon=True); thread.start()
             try:
                 base='http://127.0.0.1:'+str(server.server_port)
                 self.assertIn(b'ServiceImpact',urlopen(base+'/').read())
                 self.assertEqual(len(json.load(urlopen(base+'/api/resources'))['resources']),2)
-                query=urlencode({'resource':'resource:default/postgres','depth':4})
-                self.assertEqual(len(json.load(urlopen(base+'/api/analyze?'+query))['affected_services']),2)
+                query=urlencode({'resource':'resource:default/astronomy-db','depth':4})
+                self.assertEqual(len(json.load(urlopen(base+'/api/analyze?'+query))['affected_services']),4)
+                fixture = json.loads((Path(__file__).resolve().parents[1] / 'fixtures' / 'incident-replay.json').read_text())
+                timestamps = {
+                    'pg-probe': '2026-12-22T03:00:05Z',
+                    'catalog-db-error': '2026-12-22T03:00:10Z',
+                    'frontend-catalog-error': '2026-12-22T03:00:15Z',
+                    'alert-1': '2026-12-22T03:00:20Z',
+                }
+                payload = {'events': [{('type' if key == 'kind' else key): value for key, value in event.items() if key != 'second'} |
+                                      {'timestamp': timestamps[event['id']]} for event in fixture['events'][:4]]}
+                request = Request(base+'/api/investigate', data=json.dumps(payload).encode(),
+                                  headers={'Content-Type': 'application/json'}, method='POST')
+                investigation = json.load(urlopen(request))
+                self.assertEqual(investigation['status'], 'prioritize_investigation')
+                self.assertEqual(len({item['resource'] for item in investigation['candidates']}), 2)
+                self.assertEqual({item['resource'] for item in investigation['candidates']
+                                  if item['state'] == 'supported'}, {'resource:default/astronomy-db'})
+                bad = Request(base+'/api/investigate', data=b'{bad', method='POST')
+                with self.assertRaises(Exception):
+                    urlopen(bad)
             finally: server.shutdown(); thread.join(); server.server_close()

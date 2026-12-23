@@ -120,6 +120,41 @@ the output and its abstention rule. It supplies no production accuracy,
 latency, or improvement estimate and does not isolate each input's contribution.
 The replay assumes aligned timestamps and exact catalog IDs.
 
+## Incident investigation workspace
+
+Use **Investigate events** in the local Web app to start from an alerting
+service. The JSON editor accepts one event array containing alert,
+resource-probe-failure and declared service-to-dependency error records. Each
+event has an ID, ISO 8601 timestamp with timezone, type, and exact catalog
+source ID. Dependency errors also require a target ID matching an imported
+`DEPENDS_ON` edge. Optional `source_ref` and `detail` fields remain visible in
+the timeline. This input is validated and analyzed in memory for the request.
+It is not persisted or exported.
+
+The analysis lists every catalog path from the first alerting service to each
+resource within four hops. A path becomes an investigation lead only when a
+probe failure and each matching hop error appear in strictly increasing time
+order before that alert. Missing events and an incomplete chain remain
+potential-impact paths. More than one supported resource is surfaced as
+multiple candidates. The UI links candidate paths to the graph and shows
+matched events, source configuration, owners and available runbooks.
+
+This rule is a transparent demo heuristic. Clock skew, missing telemetry,
+retries, asynchronous work, shared faults and unrelated coincident failures
+can all produce misleading or incomplete timelines. The application does not
+infer causality or confirm a root cause. Entity IDs must be unambiguous and
+match the selected catalog snapshot. Events over 256 KB, more than 500
+records, unknown IDs, duplicate IDs, malformed timestamps and unsupported
+event types are rejected.
+
+The included editor sample is synthetic and can be replaced with other exact
+IDs from the catalog. No agent or LLM is involved. The workbench does not yet
+connect to Grafana, Jaeger, SigNoz or an OpenTelemetry collector. Teams with
+those systems can use this page to reconcile imported incident events with
+the separately sourced static catalog relationships, ownership and runbooks.
+That bridge is the current product hypothesis. It has not been evaluated with
+production telemetry or users.
+
 ## Backstage Smoke Test
 
 The original small fixture remains separate from the official demo. Choose another fresh path:
@@ -150,8 +185,8 @@ ServiceImpact itself is licensed under the MIT License, Copyright (c) 2026 Yu Di
 
 ## Capabilities and boundaries
 
-- **Implemented:** controlled Component/Resource/Group YAML import with reference validation and snapshot conflict detection; durable Relate graph; bounded 1–4 hop potential-impact queries; simple paths, owners and runbooks; CLI; local read-only Web interface with selectable graph paths and optional ownership overlay.
-- **Not implemented or verified:** live incident detection, actual failure propagation or causality, full Backstage schema, Kafka event semantics, agent/LLM integration, authentication, production deployment, concurrent writers and large-graph performance. Incident/deployment graph primitives are not an incident ingestion workflow.
+- **Implemented:** controlled Component/Resource/Group YAML import with reference validation and snapshot conflict detection; durable Relate graph; bounded 1–4 hop potential-impact queries; simple paths, owners and runbooks; CLI; local read-only Web interface with selectable graph paths and optional ownership overlay; request-scoped JSON incident events with schema, entity and declared-edge validation; path-level timeline checks and explicit multiple-candidate or evidence-gap states.
+- **Not implemented or verified:** live incident detection, actual failure propagation or causality, telemetry-platform connectors, production event schemas, deployment/change correlation, clock-skew compensation, full Backstage schema, Kafka event semantics, agent/LLM integration, authentication, production deployment, concurrent writers and large-graph performance. The time-order rule is a demo heuristic.
 - **Relate versus application:** Relate provides graph persistence, Cypher relationship queries and bounded traversal. Catalog validation, path extraction, evidence matching, impact classification, evidence presentation, demo initialization and simulated metadata are application code.
 
 ## Architecture

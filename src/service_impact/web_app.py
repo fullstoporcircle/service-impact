@@ -9,6 +9,7 @@ import relate
 from .config import DEFAULT_DB, ROOT
 from .impact import impact, ImpactError
 from .importer import load_catalog
+from .investigation import IncidentInputError, investigate
 
 ASSETS = Path(__file__).parent / 'web'
 CATALOG = ROOT / 'data' / 'otel-catalog'
@@ -97,6 +98,30 @@ def handler_for(db: str | Path):
                 self.send_response(400 if isinstance(exc, (ImpactError, ValueError)) else 500)
                 self.send_header('Content-Type', 'application/json; charset=utf-8')
                 self.end_headers(); self.wfile.write(data)
+        def do_POST(self):
+            if urlsplit(self.path).path != '/api/investigate':
+                self.send_error(404); return
+            try:
+                length = int(self.headers.get('Content-Length', '0'))
+                if not 0 < length <= 256_000:
+                    raise IncidentInputError('Request body must be between 1 byte and 256 KB.')
+                payload = json.loads(self.rfile.read(length))
+                c = read_connection(db)
+                try:
+                    result = investigate(c, payload)
+                    result['graph'] = graph(c)
+                finally: c.close()
+                data = json.dumps(result, ensure_ascii=False).encode()
+                self.send_response(200)
+            except (IncidentInputError, json.JSONDecodeError, ValueError) as exc:
+                data = json.dumps({'error': str(exc)}, ensure_ascii=False).encode()
+                self.send_response(400)
+            except (OSError, relate.Error) as exc:
+                data = json.dumps({'error': str(exc)}, ensure_ascii=False).encode()
+                self.send_response(500)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers(); self.wfile.write(data)
         def log_message(self, format, *args):
             pass
     return Handler
