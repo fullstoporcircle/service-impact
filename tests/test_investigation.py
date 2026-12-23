@@ -29,6 +29,7 @@ class InvestigationTests(unittest.TestCase):
         self.payload = {"events": [
             {("type" if key == "kind" else key): value for key, value in event.items() if key != "second"}
             | {"timestamp": timestamps[event["id"]]}
+            | {"request_id": "req-demo"}
             for event in fixture["events"][:4]
         ]}
 
@@ -36,7 +37,7 @@ class InvestigationTests(unittest.TestCase):
         result = investigate(self.connection, self.payload)
         self.assertEqual(result["symptom"], "component:default/frontend")
         self.assertEqual(result["status"], "prioritize_investigation")
-        self.assertEqual({row["resource"] for row in result["candidates"] if row["state"] == "supported"},
+        self.assertEqual({row["resource"] for row in result["candidates"] if row["state"] == "request_correlated"},
                          {"resource:default/astronomy-db"})
         self.assertIsNone(result["confirmed_root_cause"])
 
@@ -58,7 +59,7 @@ class InvestigationTests(unittest.TestCase):
         for mutate, message in [
             (lambda data: data["events"].append(data["events"][0].copy()), "Duplicate event id"),
             (lambda data: data["events"][0].update(source="component:default/ghost"), "Unknown source entity"),
-            (lambda data: data["events"][0].update(timestamp="2026-12-22T03:00:05"), "with timezone"),
+            (lambda data: data["events"][0].update(timestamp="2026-12-22T03:00:05"), "timezone-aware"),
             (lambda data: data["events"][0].update(type="log_line"), "Unsupported event type"),
         ]:
             payload = json.loads(json.dumps(self.payload))
@@ -66,19 +67,69 @@ class InvestigationTests(unittest.TestCase):
             with self.subTest(message=message), self.assertRaisesRegex(IncidentInputError, message):
                 investigate(self.connection, payload)
 
+    def test_time_only_events_are_temporal_coincidence(self):
+        data = json.loads(json.dumps(self.payload))
+        for event in data["events"]:
+            event.pop("request_id", None)
+        result = investigate(self.connection, data)
+        self.assertTrue(all(item["state"] == "temporal_coincidence" for item in result["candidates"]))
+        self.assertEqual(result["status"], "insufficient_or_conflicting_evidence")
+
+    def test_different_request_ids_do_not_join_by_time(self):
+        data = json.loads(json.dumps(self.payload))
+        for index, event in enumerate(data["events"]):
+            event["request_id"] = f"req-{index}"
+        result = investigate(self.connection, data)
+        self.assertFalse(any(item["state"] == "request_correlated" for item in result["candidates"]))
+
+    def test_two_alerts_remain_separate_incident_contexts(self):
+        data = json.loads(json.dumps(self.payload))
+        for event in data["events"]:
+            event.pop("request_id", None)
+            event["incident_id"] = "incident-a"
+        second = [{**event, "id": "second-" + event["id"], "incident_id": "incident-b"} for event in data["events"]]
+        data["events"].extend(second)
+        result = investigate(self.connection, data)
+        self.assertEqual(result["status"], "multiple_incidents")
+        self.assertEqual({context["incident_id"] for context in result["incident_contexts"]}, {"incident-a", "incident-b"})
+        self.assertTrue(all(candidate["context_id"] in {"incident-a", "incident-b"} for candidate in result["candidates"]))
+
+    def test_trace_requires_exact_parent_span_chain(self):
+        data = json.loads(json.dumps(self.payload))
+        for event in data["events"]:
+            event.pop("request_id", None)
+            event["trace_id"] = "trace-ok"
+        data["events"][0].update(span_id="span-probe")
+        data["events"][1].update(span_id="span-db", parent_span_id="span-probe")
+        data["events"][2].update(span_id="span-service", parent_span_id="span-db")
+        result = investigate(self.connection, data)
+        self.assertIn("trace_correlated", {item["state"] for item in result["candidates"]})
+        data["events"][2]["parent_span_id"] = "missing-parent"
+        result = investigate(self.connection, data)
+        self.assertIn("conflicting_evidence", {item["state"] for item in result["candidates"]})
+
+    def test_duplicate_span_ids_are_preserved_as_conflicts(self):
+        data = json.loads(json.dumps(self.payload))
+        for event in data["events"]:
+            event.pop("request_id", None)
+            event["trace_id"] = "trace-duplicate"
+            event["span_id"] = "same-span"
+        result = investigate(self.connection, data)
+        self.assertTrue(all(item["state"] == "conflicting_evidence" for item in result["candidates"]))
+
     def test_two_independent_supported_resources_are_ambiguous(self):
         events = self.payload["events"]
         events.extend([
             {"id": "valkey-probe", "timestamp": "2026-12-22T03:00:04Z",
-             "type": "probe_failure", "source": "resource:default/valkey-cart"},
+             "type": "probe_failure", "source": "resource:default/valkey-cart", "request_id": "req-demo"},
             {"id": "cart-error", "timestamp": "2026-12-22T03:00:08Z",
-             "type": "dependency_error", "source": "component:default/cart",
+             "type": "dependency_error", "source": "component:default/cart", "request_id": "req-demo",
              "target": "resource:default/valkey-cart"},
             {"id": "front-cart", "timestamp": "2026-12-22T03:00:12Z",
-             "type": "dependency_error", "source": "component:default/frontend",
+             "type": "dependency_error", "source": "component:default/frontend", "request_id": "req-demo",
              "target": "component:default/cart"},
         ])
         result = investigate(self.connection, self.payload)
         self.assertEqual(result["status"], "multiple_supported_candidates")
-        self.assertEqual({row["resource"] for row in result["candidates"] if row["state"] == "supported"},
+        self.assertEqual({row["resource"] for row in result["candidates"] if row["state"] == "request_correlated"},
                          {"resource:default/astronomy-db", "resource:default/valkey-cart"})

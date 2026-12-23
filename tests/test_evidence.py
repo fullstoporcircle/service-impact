@@ -23,7 +23,7 @@ class EvidencePackageTests(unittest.TestCase):
                 fixture=json.loads((ROOT/"fixtures"/"incident-replay.json").read_text())
                 times={"pg-probe":"2026-12-22T03:00:05Z","catalog-db-error":"2026-12-22T03:00:10Z",
                        "frontend-catalog-error":"2026-12-22T03:00:15Z","alert-1":"2026-12-22T03:00:20Z"}
-                payload={"events":[{("type" if k=="kind" else k):v for k,v in e.items() if k!="second"}|{"timestamp":times[e["id"]]} for e in fixture["events"][:4]]}
+                payload={"events":[{("type" if k=="kind" else k):v for k,v in e.items() if k!="second"}|{"timestamp":times[e["id"]],"request_id":"req-demo"} for e in fixture["events"][:4]]}
                 result=investigate(c,payload);package=make_package(graph(c),payload,result)
             finally:c.close()
         verified=verify_package(package)
@@ -39,4 +39,9 @@ class EvidencePackageTests(unittest.TestCase):
         altered=copy.deepcopy(package);altered["package"]["analysis"]["symptom"]="component:default/forged"
         altered["integrity"]["digest"]=sha256(canonical_bytes(altered["package"]))
         with self.assertRaisesRegex(ValueError,"Replayed analysis differs"):verify_package(altered)
+        for field in ("configuration_provenance", "supporting_events", "candidate_paths", "graph_snapshot"):
+            altered=copy.deepcopy(package);del altered["package"][field]
+            altered["integrity"]["digest"]=sha256(canonical_bytes(altered["package"]))
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError,f"missing required field: {field}"):
+                verify_package(altered)
 

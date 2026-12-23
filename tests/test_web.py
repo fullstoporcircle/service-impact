@@ -59,14 +59,14 @@ class WebTests(unittest.TestCase):
                     'alert-1': '2026-12-22T03:00:20Z',
                 }
                 payload = {'events': [{('type' if key == 'kind' else key): value for key, value in event.items() if key != 'second'} |
-                                      {'timestamp': timestamps[event['id']]} for event in fixture['events'][:4]]}
+                                      {'timestamp': timestamps[event['id']], 'request_id': 'req-demo'} for event in fixture['events'][:4]]}
                 request = Request(base+'/api/investigate', data=json.dumps(payload).encode(),
                                   headers={'Content-Type': 'application/json'}, method='POST')
                 investigation = json.load(urlopen(request))
                 self.assertEqual(investigation['status'], 'prioritize_investigation')
                 self.assertEqual(len({item['resource'] for item in investigation['candidates']}), 2)
                 self.assertEqual({item['resource'] for item in investigation['candidates']
-                                  if item['state'] == 'supported'}, {'resource:default/astronomy-db'})
+                                  if item['state'] == 'request_correlated'}, {'resource:default/astronomy-db'})
                 export = Request(base+'/api/evidence', data=json.dumps(payload).encode(),
                                  headers={'Content-Type':'application/json'}, method='POST')
                 package = json.load(urlopen(export))

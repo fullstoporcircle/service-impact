@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fullstoporcircle.github.io/service-impact/schemas/evidence-package-1.1.schema.json",
+  "title": "ServiceImpact Evidence Package 1.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["package", "integrity"],
+  "properties": {
+    "integrity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["algorithm", "digest"],
+      "properties": {"algorithm": {"const": "sha256-canonical-json-v1"}, "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+    },
+    "package": {
+      "type": "object", "additionalProperties": true,
+      "required": ["schema_version", "application_version", "investigation_id", "generated_at", "runtime", "ruleset", "analysis_rules", "graph_sha256", "input_events", "graph_snapshot", "candidate_resources", "candidate_paths", "supporting_events", "missing_evidence", "conflicting_evidence", "configuration_provenance", "ownership", "runbooks", "analysis_status", "confirmed_root_cause", "source_authenticity", "analysis"],
+      "properties": {
+        "schema_version": {"const": "serviceimpact-evidence/1.1"}, "application_version": {"type": "string"},
+        "investigation_id": {"type": "string"}, "generated_at": {"type": "string", "format": "date-time"},
+        "runtime": {"type": "object"}, "ruleset": {"const": "identity-correlated-leads/1.1"}, "analysis_rules": {"type": "object"},
+        "graph_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "input_events": {"type": "array"},
+        "graph_snapshot": {"type": "object", "required": ["nodes", "edges"], "properties": {"nodes": {"type": "array"}, "edges": {"type": "array"}}},
+        "candidate_resources": {"type": "array", "items": {"type": "string"}}, "candidate_paths": {"type": "array"},
+        "supporting_events": {"type": "array"}, "missing_evidence": {"type": "array"}, "conflicting_evidence": {"type": "array"},
+        "configuration_provenance": {"type": "array"}, "ownership": {"type": "array"}, "runbooks": {"type": "array"},
+        "analysis_status": {"type": "string"}, "confirmed_root_cause": {"type": ["string", "null"]},
+        "source_authenticity": {"const": "NOT_VERIFIED"}, "analysis": {"type": "object"}
+      }
+    }
+  }
+}

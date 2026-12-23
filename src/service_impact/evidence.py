@@ -14,9 +14,9 @@ from . import __version__
 from .graph_model import create_edge, create_node
 from .investigation import investigate
 
-SCHEMA_VERSION = "serviceimpact-evidence/1.0"
-RULESET_VERSION = "strict-ordered-chain/1.0"
-RULESET_DESCRIPTION = "A probe failure and each matching declared dependency-error hop must have strictly increasing timestamps before the earliest alert. This is an investigation heuristic, not causal inference."
+SCHEMA_VERSION = "serviceimpact-evidence/1.1"
+RULESET_VERSION = "identity-correlated-leads/1.1"
+RULESET_DESCRIPTION = "Trace parent-span or shared request/correlation identity can link declared service hops. Timestamp proximity alone is temporal coincidence, not runtime-chain evidence."
 
 
 def canonical_bytes(value: object) -> bytes:
@@ -51,15 +51,16 @@ def make_package(graph: dict, payload: dict, result: dict) -> dict:
         "graph_snapshot": snapshot,
         "candidate_resources": sorted({c["resource"] for c in candidates}),
         "candidate_paths": [{"resource": c["resource"], "path": c["path"], "state": c["state"]} for c in candidates],
-        "supporting_events": [{"resource": c["resource"], "event_ids": [e["id"] for e in c["events"]]} for c in candidates if c["state"] == "supported"],
-        "missing_evidence": [{"resource": c["resource"], "items": [x for x in c["missing"] if "ordered timestamps" not in x]} for c in candidates if any("ordered timestamps" not in x for x in c["missing"])],
-        "conflicting_evidence": [{"resource": c["resource"], "items": [x for x in c["missing"] if "ordered timestamps" in x]} for c in candidates if any("ordered timestamps" in x for x in c["missing"])],
+        "supporting_events": [{"resource": c["resource"], "event_ids": [e["id"] for e in c["events"]]} for c in candidates if c["state"] in {"trace_correlated", "request_correlated"}],
+        "missing_evidence": [{"resource": c["resource"], "items": c["missing"]} for c in candidates if c.get("missing")],
+        "conflicting_evidence": [{"resource": c["resource"], "items": c.get("conflicts", [])} for c in candidates if c.get("conflicts")],
         "configuration_provenance": [{"source": e["source"], "target": e["target"], "evidence": e.get("evidence")} for e in snapshot["edges"] if e["type"] == "DEPENDS_ON"],
         "ownership": [{"source": e["source"], "owner": e["target"], "evidence": e.get("evidence")} for e in snapshot["edges"] if e["type"] == "OWNED_BY"],
         "runbooks": [{"service": n["id"], "items": n.get("runbooks", [])} for n in snapshot["nodes"] if n.get("runbooks")],
         "analysis_status": result.get("status"),
         "confirmed_root_cause": result.get("confirmed_root_cause"),
         "event_origin_note": "Event source_ref and detail values are preserved as supplied and are not independently authenticated.",
+        "source_authenticity": "NOT_VERIFIED",
         "analysis": result,
     }
     return {"package": content, "integrity": {"algorithm": "sha256-canonical-json-v1", "digest": sha256(canonical_bytes(content))}}
@@ -78,6 +79,17 @@ def verify_package(document: dict) -> dict:
         raise ValueError("Unsupported evidence schema or ruleset version.")
     if content.get("analysis_rules") != {"id": RULESET_VERSION, "description": RULESET_DESCRIPTION}:
         raise ValueError("Analysis rules description does not match the ruleset.")
+    required = {"schema_version": str, "application_version": str, "investigation_id": str, "generated_at": str,
+        "runtime": dict, "ruleset": str, "analysis_rules": dict, "graph_sha256": str, "input_events": list,
+        "graph_snapshot": dict, "candidate_resources": list, "candidate_paths": list, "supporting_events": list,
+        "missing_evidence": list, "conflicting_evidence": list, "configuration_provenance": list,
+        "ownership": list, "runbooks": list, "analysis_status": str, "confirmed_root_cause": (str, type(None)),
+        "source_authenticity": str, "analysis": dict}
+    for key, kind in required.items():
+        if key not in content:
+            raise ValueError(f"Evidence package is missing required field: {key}.")
+        if not isinstance(content[key], kind):
+            raise ValueError(f"Evidence package field has invalid type: {key}.")
     snapshot = content.get("graph_snapshot")
     if not isinstance(snapshot, dict) or content.get("graph_sha256") != sha256(canonical_bytes(snapshot)):
         raise ValueError("Graph snapshot digest does not match.")
@@ -114,14 +126,21 @@ def verify_package(document: dict) -> dict:
     derived={
         "candidate_resources":sorted({c["resource"] for c in candidates}),
         "candidate_paths":[{"resource":c["resource"],"path":c["path"],"state":c["state"]} for c in candidates],
-        "supporting_events":[{"resource":c["resource"],"event_ids":[e["id"] for e in c["events"]]} for c in candidates if c["state"]=="supported"],
+        "supporting_events":[{"resource":c["resource"],"event_ids":[e["id"] for e in c["events"]]} for c in candidates if c["state"] in {"trace_correlated","request_correlated"}],
         "analysis_status":replayed.get("status"),
         "confirmed_root_cause":replayed.get("confirmed_root_cause"),
+        "missing_evidence":[{"resource":c["resource"],"items":c["missing"]} for c in candidates if c.get("missing")],
+        "conflicting_evidence":[{"resource":c["resource"],"items":c.get("conflicts",[])} for c in candidates if c.get("conflicts")],
     }
+    provenance=[{"source":e["source"],"target":e["target"],"evidence":e.get("evidence")} for e in snapshot["edges"] if e["type"]=="DEPENDS_ON"]
+    ownership=[{"source":e["source"],"owner":e["target"],"evidence":e.get("evidence")} for e in snapshot["edges"] if e["type"]=="OWNED_BY"]
+    runbooks=[{"service":n["id"],"items":n.get("runbooks",[])} for n in snapshot["nodes"] if n.get("runbooks")]
+    derived.update(configuration_provenance=provenance, ownership=ownership, runbooks=runbooks)
     for key,value in derived.items():
         if canonical_bytes(content.get(key)) != canonical_bytes(value):
             raise ValueError(f"Exported {key} does not match the replayed analysis.")
-    return {"valid": True, "replayed": True, "investigation_id": content["investigation_id"],
+    return {"valid": True, "replayed": True, "content_integrity": "VALID", "schema_validity": "VALID", "source_authenticity": "NOT_VERIFIED", "replay_consistency": "MATCH",
+            "investigation_id": content["investigation_id"],
             "graph_sha256": content["graph_sha256"], "analysis_sha256": sha256(canonical_bytes(replayed))}
 
 

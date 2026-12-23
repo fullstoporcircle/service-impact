@@ -145,33 +145,35 @@ function renderIncident(data){
  $('main-title').textContent='Evidence-linked investigation';$('summary-resource').textContent=short(data.symptom);
  const grouped=new Map();
  for(const candidate of data.candidates){
-  const previous=grouped.get(candidate.resource);
-  if(!previous||candidate.state==='supported'&&previous.state!=='supported')grouped.set(candidate.resource,{...candidate,path_count:(previous?.path_count||0)+1});
+  const groupKey=candidate.context_id+'|'+candidate.resource, previous=grouped.get(groupKey);
+  if(!previous||['trace_correlated','request_correlated'].includes(candidate.state)&&!['trace_correlated','request_correlated'].includes(previous.state))grouped.set(groupKey,{...candidate,path_count:(previous?.path_count||0)+1});
   else previous.path_count++;
  }
  $('summary-count').textContent=String(grouped.size);$('summary-count-label').textContent='Candidate resources';
- $('summary-split').textContent=data.status==='prioritize_investigation'?'LEAD FOUND':data.status==='multiple_supported_candidates'?'MULTIPLE':'NO LEAD';
+ $('summary-split').textContent=data.status==='prioritize_investigation'?'LEAD FOUND':data.status==='multiple_supported_candidates'?'MULTIPLE':data.status==='multiple_incidents'?'SEPARATE INCIDENTS':'NO LEAD';
  $('summary-depth').textContent='4 hops';$('result-badge').textContent=data.events.length+' events';
- $('story-status').textContent=data.status==='prioritize_investigation'?'One candidate has a complete, ordered evidence chain. Treat it as an investigation lead.':data.status==='multiple_supported_candidates'?'Multiple candidates have matching event chains. Compare both before prioritizing.':'No complete ordered chain supports prioritizing a resource.';
+ $('story-status').textContent=data.status==='prioritize_investigation'?'One candidate has identity-linked records along declared dependencies. Treat it as an investigation lead.':data.status==='multiple_supported_candidates'?'Multiple candidates have identity-linked records. Compare them without inferring root cause.':data.status==='multiple_incidents'?'Alerts are shown in separate investigation contexts. Review each context independently.':'No identity-linked records support prioritizing a resource. Time proximity alone is not a link.';
  $('results-title').textContent='CANDIDATE RESOURCES';$('results-hint').textContent='SELECT A PATH TO HIGHLIGHT';
  $('details').replaceChildren();add($('details'),'strong','','Incident timeline');
- for(const event of data.events){const row=add($('details'),'div','timeline-event');add(row,'span','timeline-time',event.timestamp);add(row,'strong','',event.type.replaceAll('_',' '));add(row,'div','timeline-source',event.source+(event.target?' → '+event.target:''));if(event.detail)add(row,'div','timeline-detail',event.detail);if(event.source_ref)add(row,'div','timeline-source','Source · '+event.source_ref);}
+ for(const context of data.incident_contexts||[])add($('details'),'strong','',`Incident context · ${context.context_id} · symptom ${context.symptom}`);
+ for(const event of data.events){const row=add($('details'),'div','timeline-event');add(row,'span','timeline-time',event.event_time||'Event time unavailable');add(row,'strong','',event.type.replaceAll('_',' '));add(row,'div','timeline-source',event.source+(event.target?' → '+event.target:''));if(event.observed_time)add(row,'div','timeline-source','Observed · '+event.observed_time);if(event.trace_id)add(row,'div','timeline-source','Trace · '+event.trace_id+(event.span_id?' · span '+event.span_id:''));if(event.request_id)add(row,'div','timeline-source','Request · '+event.request_id);if(event.detail)add(row,'div','timeline-detail',event.detail);if(event.source_ref)add(row,'div','timeline-source','Source · '+event.source_ref);}
  const list=$('results');list.replaceChildren();
  for(const candidate of grouped.values()){
   const card=add(list,'article','service candidate '+candidate.state),head=add(card,'div','service-title');
   const button=add(head,'button','service-select',short(candidate.resource));button.type='button';
-  add(head,'span','hop',candidate.state==='supported'?'ORDERED EVIDENCE':'EVIDENCE GAP');
+  const correlated=['trace_correlated','request_correlated'].includes(candidate.state);
+  add(head,'span','hop',candidate.state==='trace_correlated'?'TRACE LINKED':candidate.state==='request_correlated'?'REQUEST LINKED':candidate.state==='temporal_coincidence'?'TIME COINCIDENCE':'EVIDENCE GAP');
   button.addEventListener('click',()=>{
    selectedPath=candidate.path;current.incident_resource={id:candidate.resource};renderGraph();
     const review=$('candidate-review');review.hidden=false;review.replaceChildren();add(review,'strong','','Candidate review · '+short(candidate.resource));
-    add(review,'div','evidence-status',candidate.state==='supported'?'Probe failure, dependency errors and symptom alert are ordered along this declared path. Treat it as an investigation lead.':'This declared path lacks a complete ordered runtime chain. It remains a potential-impact path only.');
-    const steps=add(review,'ol','timeline-list');for(const event of candidate.events)add(steps,'li','',event.timestamp+' · '+event.type+' · '+event.source+(event.target?' → '+event.target:''));
+    add(review,'div','evidence-status',candidate.state==='trace_correlated'?'Declared hops match a trace parent-span chain. This remains an investigation lead, not root-cause proof.':candidate.state==='request_correlated'?'Declared hops share a request/correlation identity. This link does not establish causality.':candidate.state==='temporal_coincidence'?'Records are close in event time, with no usable correlation identity. They remain unlinked candidates.':'This declared path lacks complete identity-linked runtime evidence.');
+    const steps=add(review,'ol','timeline-list');for(const event of candidate.events)add(steps,'li','', (event.event_time||'time unavailable')+' · '+event.type+' · '+event.source+(event.target?' → '+event.target:''));
     for(const missing of candidate.missing)add(review,'div','evidence-warning','Missing or conflicting · '+missing);
    showPath(candidate.path);
   });
   add(card,'div','candidate-path',candidate.path.map(short).join(' → '));
   if(candidate.path_count>1)add(card,'div','owner',candidate.path_count+' declared paths examined');
-  if(candidate.state!=='supported')for(const missing of candidate.missing)add(card,'div','evidence-warning',missing);
+  if(!correlated)for(const missing of [...(candidate.missing||[]),...(candidate.conflicts||[])])add(card,'div','evidence-warning',missing);
   const owners=candidate.path.slice(0,2).map(id=>data.graph.edges.find(edge=>edge.type==='OWNED_BY'&&edge.source===id)).filter(Boolean);
   for(const edge of owners){add(card,'div','owner','Owner · '+short(edge.target));const node=data.graph.nodes.find(n=>n.id===edge.source);for(const runbook of node?.runbooks||[])add(card,'div','runbook','Runbook · '+runbook.name+' — '+runbook.description);}
  }

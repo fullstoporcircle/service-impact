@@ -15,7 +15,7 @@ from .graph_model import create_edge, create_node
 from .investigation import IncidentInputError, investigate
 
 SEED = 2107
-BENCHMARK_VERSION = "serviceimpact-benchmark/1.0"
+BENCHMARK_VERSION = "serviceimpact-benchmark/1.1"
 
 
 def event(ident, second, kind, source, target=None, **extra):
@@ -42,10 +42,21 @@ def make_scenarios():
     cases, truth = [], {}
 
     def add(sid, title, nodes, edges, events, acceptable, *, abstain=False, groups=None, note=""):
+        for item in events:
+            if sid == "S04":
+                item["incident_id"] = "d-api" if item["id"].startswith("d-db") or item["id"] == "d-api-alert" else "d-batch"
+                item["request_id"] = item["incident_id"]
+            elif sid not in {"S05", "S08", "S10"}:
+                item["incident_id"] = sid
+                item["request_id"] = sid
         rng.shuffle(events)
         cases.append({"id": sid, "title": title, "seed": SEED, "graph": {"nodes": nodes, "edges": edges}, "events": events})
-        truth[sid] = {"acceptable_candidates": acceptable, "expects_no_unique_root": abstain,
-                      "incident_groups": groups or [acceptable], "ground_truth_note": note}
+        truth[sid] = {"root_cause": acceptable[0] if len(acceptable) == 1 and not abstain else None,
+                      "acceptable_investigation_candidates": acceptable, "preferred_investigation_targets": acceptable,
+                      "affected_resources": acceptable, "unique_root_cause_confirmable": bool(len(acceptable) == 1 and not abstain),
+                      "evidence_insufficient": abstain,
+                      "incident_groups": [{"group_id": f"{sid}-{i+1}", "acceptable_candidates": group} for i, group in enumerate(groups or [acceptable])],
+                      "ground_truth_note": note}
 
     n,e,s,svc,r=chain("solo",3,"db-a")
     add("S01","Single upstream resource",n,e,[event("a-probe",1,"probe_failure",r),event("a-hop2",2,"dependency_error",svc[2],r),event("a-hop1",3,"dependency_error",svc[1],svc[2]),event("a-hop0",4,"dependency_error",svc[0],svc[1]),event("a-alert",5,"alert",s)], [r], note="Generated three-service chain.")
@@ -145,11 +156,11 @@ def methods(case):
             result=investigate(connection,{"events":events})
             supported=[]; weak=[]
             for item in result["candidates"]:
-                (supported if item["state"]=="supported" else weak).append(item["resource"])
+                (supported if item["state"] in {"trace_correlated", "request_correlated"} else weak).append(item["resource"])
             d_rank=list(dict.fromkeys(supported+weak))
             serviceimpact={"ranking":d_rank,"abstained":result["status"]!="prioritize_investigation",
-                           "status":result["status"],"evidence_ids":sorted({e["id"] for c in result["candidates"] if c["state"]=="supported" for e in c["events"]}),
-                           "asserted_supported":[c["resource"] for c in result["candidates"] if c["state"]=="supported"],"error":None}
+                           "status":result["status"],"evidence_ids":sorted({e["id"] for c in result["candidates"] if c["state"] in {"trace_correlated", "request_correlated"} for e in c["events"]}),
+                           "asserted_supported":[c["resource"] for c in result["candidates"] if c["state"] in {"trace_correlated", "request_correlated"}],"error":None}
         except (IncidentInputError,ValueError) as exc:
             serviceimpact={"ranking":[],"abstained":True,"status":"input_rejected","evidence_ids":[],"asserted_supported":[],"error":str(exc)}
     finally: connection.close()
@@ -167,8 +178,8 @@ def score(ranking, expected, expects_no_unique_root, abstained, asserted_support
     return {"recall_at_1":int(rank==1) if correct else None,"recall_at_3":int(rank is not None and rank<=3) if correct else None,
             "reciprocal_rank":1/rank if rank and correct else 0.0 if correct else None,
             "false_lead_rate":len(false)/len(distinct) if distinct else 0.0,
-            "abstention_quality":int(abstained) if expects_no_unique_root and asserted_supported is not None else None,
-            "unsupported_assertions":None if asserted_supported is None else len([x for x in asserted_supported if x not in correct]),"evidence_traceability":None}
+            "insufficient_evidence_abstention":int(abstained) if expects_no_unique_root and asserted_supported is not None else None,
+            "unsupported_assertions":None if asserted_supported is None else len([x for x in asserted_supported if x not in correct])}
 
 
 def run_benchmark():
@@ -177,10 +188,12 @@ def run_benchmark():
     for case in cases:
         outcomes=methods(case); gt=truth[case["id"]]; rows={}
         for method in methods_order:
-            output=outcomes[method]; metrics=score(output["ranking"],gt["acceptable_candidates"],gt["expects_no_unique_root"],output["abstained"],output.get("asserted_supported"))
-            metrics["evidence_traceability"]=len(output.get("asserted_supported",[]))/max(1,len(output["ranking"])) if method=="service_impact" else 0.0
+            output=outcomes[method]; metrics=score(output["ranking"],gt["acceptable_investigation_candidates"],gt["evidence_insufficient"],output["abstained"],output.get("asserted_supported"))
+            if output["status"] == "input_rejected":
+                metrics["insufficient_evidence_abstention"] = None
+            metrics["invalid_input_rejection"] = int(output["status"] == "input_rejected") if method == "service_impact" else None
             groups=gt["incident_groups"]
-            metrics["incident_group_recall"]=(sum(any(x in set(group) for x in output["ranking"]) for group in groups)/len(groups)) if groups else None
+            metrics["incident_group_coverage"]=(sum(any(x in set(group["acceptable_candidates"]) for x in output["ranking"]) for group in groups)/len(groups)) if groups else None
             rows[method]={**output,"metrics":metrics}
             for key,val in metrics.items():
                 if isinstance(val,(int,float)): totals[method][key]+=val;denominators[method][key]+=1
@@ -190,7 +203,17 @@ def run_benchmark():
         summary[method]={key:(round(value/denominators[method][key],4)) for key,value in totals[method].items()}
         summary[method]["metric_scenario_counts"]={key:denominators[method][key] for key in totals[method]}
         summary[method]["scenario_count"]=len(cases)
-    report={"benchmark_version":BENCHMARK_VERSION,"seed":SEED,"scenario_count":len(cases),"method_order":list(methods_order),"summary":summary,"scenarios":per}
+    report={"benchmark_version":BENCHMARK_VERSION,"seed":SEED,"scenario_count":len(cases),"method_order":list(methods_order),
+            "metric_definitions":{
+                "recall_at_1":{"unit":"scenario","numerator":"scenarios whose first ranked candidate is acceptable","denominator":"scenarios with at least one acceptable investigation candidate","aggregation":"macro mean; synthetic suite only"},
+                "recall_at_3":{"unit":"scenario","numerator":"scenarios with an acceptable candidate in top 3","denominator":"scenarios with at least one acceptable investigation candidate","aggregation":"macro mean; synthetic suite only"},
+                "reciprocal_rank":{"unit":"scenario","numerator":"reciprocal of first acceptable rank, or zero when absent","denominator":"scenarios with at least one acceptable investigation candidate","aggregation":"macro mean"},
+                "false_lead_rate":{"unit":"scenario","formula":"ranked candidates outside acceptable set / all ranked candidates","denominator":"scenarios with at least one ranked candidate","aggregation":"macro mean"},
+                "incident_group_coverage":{"unit":"incident group","formula":"groups with an acceptable ranked candidate / labeled incident groups","denominator":"labeled incident groups","aggregation":"scenario-level group coverage macro mean"},
+                "insufficient_evidence_abstention":{"unit":"scenario","formula":"correct abstentions / evidence-insufficient scenarios","denominator":"evidence-insufficient scenarios excluding invalid-input rejections","aggregation":"macro mean"},
+                "invalid_input_rejection":{"unit":"scenario","formula":"rejected malformed inputs / all scenarios","denominator":"all scenarios","aggregation":"count indicator, not an algorithm-quality abstention"},
+                "unsupported_assertions":{"unit":"candidate per scenario","formula":"supported candidates outside acceptable set","denominator":"not a rate; mean count per scenario"}},
+            "summary":summary,"scenarios":per}
     report["report_sha256"]=sha256(canonical_bytes(report))
     return report
 
@@ -198,7 +221,7 @@ def run_benchmark():
 def main(argv=None):
     import argparse
     parser=argparse.ArgumentParser(prog="service-impact-benchmark")
-    parser.add_argument("--output",default="benchmarks/results-2.1.json")
+    parser.add_argument("--output",default="benchmarks/results-2.1.1.json")
     args=parser.parse_args(argv)
     try:
         report=run_benchmark(); path=Path(args.output); path.parent.mkdir(parents=True,exist_ok=True)

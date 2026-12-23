@@ -10,7 +10,9 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(first["scenario_count"],10)
         rows={row["scenario"]["id"]:row for row in first["scenarios"]}
         self.assertEqual(rows["S03"]["methods"]["service_impact"]["status"],"multiple_supported_candidates")
-        self.assertEqual(rows["S04"]["methods"]["service_impact"]["metrics"]["incident_group_recall"],0.5)
+        self.assertIn("incident_group_coverage",rows["S04"]["methods"]["service_impact"]["metrics"])
+        self.assertEqual(rows["S04"]["methods"]["service_impact"]["status"],"multiple_incidents")
+        self.assertEqual(rows["S04"]["methods"]["service_impact"]["metrics"]["incident_group_coverage"],1.0)
         self.assertEqual(rows["S05"]["methods"]["service_impact"]["status"],"insufficient_or_conflicting_evidence")
         self.assertEqual(rows["S07"]["methods"]["service_impact"]["status"],"input_rejected")
         self.assertEqual(rows["S08"]["methods"]["service_impact"]["status"],"input_rejected")
