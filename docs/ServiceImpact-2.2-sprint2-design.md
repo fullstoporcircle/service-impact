@@ -1,7 +1,7 @@
 # ServiceImpact 2.2 — Sprint 2 设计审计
 
-**状态：**研究与设计决策，尚未实现 OTel Connector 或核心模型变更  
-**分支基线：**`incident-replay-evidence` @ `1a618db9b94583f17f4678d27cf7043c44203e91`  
+**状态：**研究与设计决策，尚未实现 OTel Connector 或核心模型变更
+**分支基线：**`incident-replay-evidence` @ `1a618db9b94583f17f4678d27cf7043c44203e91`
 **核查日期：**2026-12-23
 
 ## 1. 决策摘要
