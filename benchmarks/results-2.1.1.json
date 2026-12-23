@@ -1,0 +1,2352 @@
+{
+  "benchmark_version": "serviceimpact-benchmark/1.1",
+  "seed": 2107,
+  "scenario_count": 10,
+  "method_order": [
+    "alert_count",
+    "earliest_anomaly",
+    "static_dependency",
+    "service_impact"
+  ],
+  "metric_definitions": {
+    "recall_at_1": {
+      "unit": "scenario",
+      "numerator": "scenarios whose first ranked candidate is acceptable",
+      "denominator": "scenarios with at least one acceptable investigation candidate",
+      "aggregation": "macro mean; synthetic suite only"
+    },
+    "recall_at_3": {
+      "unit": "scenario",
+      "numerator": "scenarios with an acceptable candidate in top 3",
+      "denominator": "scenarios with at least one acceptable investigation candidate",
+      "aggregation": "macro mean; synthetic suite only"
+    },
+    "reciprocal_rank": {
+      "unit": "scenario",
+      "numerator": "reciprocal of first acceptable rank, or zero when absent",
+      "denominator": "scenarios with at least one acceptable investigation candidate",
+      "aggregation": "macro mean"
+    },
+    "false_lead_rate": {
+      "unit": "scenario",
+      "formula": "ranked candidates outside acceptable set / all ranked candidates",
+      "denominator": "scenarios with at least one ranked candidate",
+      "aggregation": "macro mean"
+    },
+    "incident_group_coverage": {
+      "unit": "incident group",
+      "formula": "groups with an acceptable ranked candidate / labeled incident groups",
+      "denominator": "labeled incident groups",
+      "aggregation": "scenario-level group coverage macro mean"
+    },
+    "insufficient_evidence_abstention": {
+      "unit": "scenario",
+      "formula": "correct abstentions / evidence-insufficient scenarios",
+      "denominator": "evidence-insufficient scenarios excluding invalid-input rejections",
+      "aggregation": "macro mean"
+    },
+    "invalid_input_rejection": {
+      "unit": "scenario",
+      "formula": "rejected malformed inputs / all scenarios",
+      "denominator": "all scenarios",
+      "aggregation": "count indicator, not an algorithm-quality abstention"
+    },
+    "unsupported_assertions": {
+      "unit": "candidate per scenario",
+      "formula": "supported candidates outside acceptable set",
+      "denominator": "not a rate; mean count per scenario"
+    }
+  },
+  "summary": {
+    "alert_count": {
+      "recall_at_1": 0.7778,
+      "recall_at_3": 0.8889,
+      "reciprocal_rank": 0.8333,
+      "false_lead_rate": 0.2,
+      "incident_group_coverage": 0.8,
+      "metric_scenario_counts": {
+        "recall_at_1": 9,
+        "recall_at_3": 9,
+        "reciprocal_rank": 9,
+        "false_lead_rate": 10,
+        "incident_group_coverage": 10
+      },
+      "scenario_count": 10
+    },
+    "earliest_anomaly": {
+      "recall_at_1": 0.8889,
+      "recall_at_3": 0.8889,
+      "reciprocal_rank": 0.8889,
+      "false_lead_rate": 0.2,
+      "incident_group_coverage": 0.8,
+      "metric_scenario_counts": {
+        "recall_at_1": 9,
+        "recall_at_3": 9,
+        "reciprocal_rank": 9,
+        "false_lead_rate": 10,
+        "incident_group_coverage": 10
+      },
+      "scenario_count": 10
+    },
+    "static_dependency": {
+      "recall_at_1": 0.7778,
+      "recall_at_3": 0.8889,
+      "reciprocal_rank": 0.8333,
+      "false_lead_rate": 0.15,
+      "incident_group_coverage": 0.75,
+      "metric_scenario_counts": {
+        "recall_at_1": 9,
+        "recall_at_3": 9,
+        "reciprocal_rank": 9,
+        "false_lead_rate": 10,
+        "incident_group_coverage": 10
+      },
+      "scenario_count": 10
+    },
+    "service_impact": {
+      "recall_at_1": 0.7778,
+      "recall_at_3": 0.7778,
+      "reciprocal_rank": 0.7778,
+      "false_lead_rate": 0.15,
+      "unsupported_assertions": 0.0,
+      "invalid_input_rejection": 0.2,
+      "incident_group_coverage": 0.7,
+      "insufficient_evidence_abstention": 0.8333,
+      "metric_scenario_counts": {
+        "recall_at_1": 9,
+        "recall_at_3": 9,
+        "reciprocal_rank": 9,
+        "false_lead_rate": 10,
+        "unsupported_assertions": 10,
+        "invalid_input_rejection": 10,
+        "incident_group_coverage": 10,
+        "insufficient_evidence_abstention": 6
+      },
+      "scenario_count": 10
+    }
+  },
+  "scenarios": [
+    {
+      "scenario": {
+        "id": "S01",
+        "title": "Single upstream resource",
+        "seed": 2107,
+        "graph": {
+          "nodes": [
+            {
+              "id": "component:bench/solo-0",
+              "kind": "Service",
+              "name": "component:bench/solo"
+            },
+            {
+              "id": "component:bench/solo-1",
+              "kind": "Service",
+              "name": "component:bench/solo"
+            },
+            {
+              "id": "component:bench/solo-2",
+              "kind": "Service",
+              "name": "component:bench/solo"
+            },
+            {
+              "id": "resource:bench/db-a",
+              "kind": "Resource",
+              "name": "db-a"
+            }
+          ],
+          "edges": [
+            {
+              "source": "component:bench/solo-0",
+              "target": "component:bench/solo-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/solo-1",
+              "target": "component:bench/solo-2",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/solo-2",
+              "target": "resource:bench/db-a",
+              "type": "DEPENDS_ON"
+            }
+          ]
+        },
+        "events": [
+          {
+            "id": "a-alert",
+            "timestamp": "2026-12-22T04:00:05Z",
+            "type": "alert",
+            "source": "component:bench/solo-0",
+            "incident_id": "S01",
+            "request_id": "S01"
+          },
+          {
+            "id": "a-hop0",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "dependency_error",
+            "source": "component:bench/solo-0",
+            "target": "component:bench/solo-1",
+            "incident_id": "S01",
+            "request_id": "S01"
+          },
+          {
+            "id": "a-hop1",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/solo-1",
+            "target": "component:bench/solo-2",
+            "incident_id": "S01",
+            "request_id": "S01"
+          },
+          {
+            "id": "a-hop2",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/solo-2",
+            "target": "resource:bench/db-a",
+            "incident_id": "S01",
+            "request_id": "S01"
+          },
+          {
+            "id": "a-probe",
+            "timestamp": "2026-12-22T04:00:01Z",
+            "type": "probe_failure",
+            "source": "resource:bench/db-a",
+            "incident_id": "S01",
+            "request_id": "S01"
+          }
+        ]
+      },
+      "ground_truth": {
+        "root_cause": "resource:bench/db-a",
+        "acceptable_investigation_candidates": [
+          "resource:bench/db-a"
+        ],
+        "preferred_investigation_targets": [
+          "resource:bench/db-a"
+        ],
+        "affected_resources": [
+          "resource:bench/db-a"
+        ],
+        "unique_root_cause_confirmable": true,
+        "evidence_insufficient": false,
+        "incident_groups": [
+          {
+            "group_id": "S01-1",
+            "acceptable_candidates": [
+              "resource:bench/db-a"
+            ]
+          }
+        ],
+        "ground_truth_note": "Generated three-service chain."
+      },
+      "methods": {
+        "alert_count": {
+          "ranking": [
+            "resource:bench/db-a"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "earliest_anomaly": {
+          "ranking": [
+            "resource:bench/db-a"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "static_dependency": {
+          "ranking": [
+            "resource:bench/db-a"
+          ],
+          "abstained": false,
+          "status": "potential_impact_only",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "service_impact": {
+          "ranking": [
+            "resource:bench/db-a"
+          ],
+          "abstained": false,
+          "status": "prioritize_investigation",
+          "evidence_ids": [
+            "a-alert",
+            "a-hop0",
+            "a-hop1",
+            "a-hop2",
+            "a-probe"
+          ],
+          "asserted_supported": [
+            "resource:bench/db-a"
+          ],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": 0,
+            "invalid_input_rejection": 0,
+            "incident_group_coverage": 1.0
+          }
+        }
+      }
+    },
+    {
+      "scenario": {
+        "id": "S02",
+        "title": "Noisy downstream alerts with stronger DB chain",
+        "seed": 2107,
+        "graph": {
+          "nodes": [
+            {
+              "id": "component:bench/storm-web-0",
+              "kind": "Service",
+              "name": "component:bench/storm-web"
+            },
+            {
+              "id": "component:bench/storm-web-1",
+              "kind": "Service",
+              "name": "component:bench/storm-web"
+            },
+            {
+              "id": "resource:bench/cache-b",
+              "kind": "Resource",
+              "name": "cache-b"
+            },
+            {
+              "id": "component:bench/storm-db-0",
+              "kind": "Service",
+              "name": "component:bench/storm-db"
+            },
+            {
+              "id": "component:bench/storm-db-1",
+              "kind": "Service",
+              "name": "component:bench/storm-db"
+            },
+            {
+              "id": "component:bench/storm-db-2",
+              "kind": "Service",
+              "name": "component:bench/storm-db"
+            },
+            {
+              "id": "resource:bench/db-b",
+              "kind": "Resource",
+              "name": "db-b"
+            },
+            {
+              "id": "component:bench/storm-gateway",
+              "kind": "Service",
+              "name": "storm-gateway"
+            }
+          ],
+          "edges": [
+            {
+              "source": "component:bench/storm-web-0",
+              "target": "component:bench/storm-web-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/storm-web-1",
+              "target": "resource:bench/cache-b",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/storm-db-0",
+              "target": "component:bench/storm-db-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/storm-db-1",
+              "target": "component:bench/storm-db-2",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/storm-db-2",
+              "target": "resource:bench/db-b",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/storm-gateway",
+              "target": "component:bench/storm-web-0",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/storm-gateway",
+              "target": "component:bench/storm-db-0",
+              "type": "DEPENDS_ON"
+            }
+          ]
+        },
+        "events": [
+          {
+            "id": "b-db-alert-0",
+            "timestamp": "2026-12-22T04:00:20Z",
+            "type": "alert",
+            "source": "component:bench/storm-db-0",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-db-hop0",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "dependency_error",
+            "source": "component:bench/storm-db-0",
+            "target": "component:bench/storm-db-1",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-db-hop1",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/storm-db-1",
+            "target": "component:bench/storm-db-2",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-web-alert-0",
+            "timestamp": "2026-12-22T04:00:10Z",
+            "type": "alert",
+            "source": "component:bench/storm-web-0",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-web-alert-2",
+            "timestamp": "2026-12-22T04:00:12Z",
+            "type": "alert",
+            "source": "component:bench/storm-web-0",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-db-gateway",
+            "timestamp": "2026-12-22T04:00:05Z",
+            "type": "dependency_error",
+            "source": "component:bench/storm-gateway",
+            "target": "component:bench/storm-db-0",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-web-alert-1",
+            "timestamp": "2026-12-22T04:00:11Z",
+            "type": "alert",
+            "source": "component:bench/storm-web-0",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-db-alert-1",
+            "timestamp": "2026-12-22T04:00:21Z",
+            "type": "alert",
+            "source": "component:bench/storm-db-0",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-web-alert-3",
+            "timestamp": "2026-12-22T04:00:13Z",
+            "type": "alert",
+            "source": "component:bench/storm-web-0",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-db-probe",
+            "timestamp": "2026-12-22T04:00:01Z",
+            "type": "probe_failure",
+            "source": "resource:bench/db-b",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-web-alert-5",
+            "timestamp": "2026-12-22T04:00:15Z",
+            "type": "alert",
+            "source": "component:bench/storm-web-0",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-db-hop2",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/storm-db-2",
+            "target": "resource:bench/db-b",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-cache-probe",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "probe_failure",
+            "source": "resource:bench/cache-b",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-alert-gateway",
+            "timestamp": "2026-12-22T04:00:06Z",
+            "type": "alert",
+            "source": "component:bench/storm-gateway",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-web-alert-6",
+            "timestamp": "2026-12-22T04:00:16Z",
+            "type": "alert",
+            "source": "component:bench/storm-web-0",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-cache-hop",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/storm-web-1",
+            "target": "resource:bench/cache-b",
+            "incident_id": "S02",
+            "request_id": "S02"
+          },
+          {
+            "id": "b-web-alert-4",
+            "timestamp": "2026-12-22T04:00:14Z",
+            "type": "alert",
+            "source": "component:bench/storm-web-0",
+            "incident_id": "S02",
+            "request_id": "S02"
+          }
+        ]
+      },
+      "ground_truth": {
+        "root_cause": "resource:bench/db-b",
+        "acceptable_investigation_candidates": [
+          "resource:bench/db-b"
+        ],
+        "preferred_investigation_targets": [
+          "resource:bench/db-b"
+        ],
+        "affected_resources": [
+          "resource:bench/db-b"
+        ],
+        "unique_root_cause_confirmable": true,
+        "evidence_insufficient": false,
+        "incident_groups": [
+          {
+            "group_id": "S02-1",
+            "acceptable_candidates": [
+              "resource:bench/db-b"
+            ]
+          }
+        ],
+        "ground_truth_note": "Alert count on the cache branch exceeds the database branch."
+      },
+      "methods": {
+        "alert_count": {
+          "ranking": [
+            "resource:bench/cache-b",
+            "resource:bench/db-b"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 0,
+            "recall_at_3": 1,
+            "reciprocal_rank": 0.5,
+            "false_lead_rate": 0.5,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "earliest_anomaly": {
+          "ranking": [
+            "resource:bench/db-b",
+            "resource:bench/cache-b"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.5,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "static_dependency": {
+          "ranking": [
+            "resource:bench/cache-b",
+            "resource:bench/db-b"
+          ],
+          "abstained": false,
+          "status": "potential_impact_only",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 0,
+            "recall_at_3": 1,
+            "reciprocal_rank": 0.5,
+            "false_lead_rate": 0.5,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "service_impact": {
+          "ranking": [
+            "resource:bench/db-b",
+            "resource:bench/cache-b"
+          ],
+          "abstained": true,
+          "status": "multiple_incidents",
+          "evidence_ids": [
+            "b-alert-gateway",
+            "b-db-alert-0",
+            "b-db-alert-1",
+            "b-db-gateway",
+            "b-db-hop0",
+            "b-db-hop1",
+            "b-db-hop2",
+            "b-db-probe"
+          ],
+          "asserted_supported": [
+            "resource:bench/db-b",
+            "resource:bench/db-b",
+            "resource:bench/db-b"
+          ],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.5,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": 0,
+            "invalid_input_rejection": 0,
+            "incident_group_coverage": 1.0
+          }
+        }
+      }
+    },
+    {
+      "scenario": {
+        "id": "S03",
+        "title": "Two supported upstream candidates",
+        "seed": 2107,
+        "graph": {
+          "nodes": [
+            {
+              "id": "component:bench/two-cart-0",
+              "kind": "Service",
+              "name": "component:bench/two-cart"
+            },
+            {
+              "id": "component:bench/two-cart-1",
+              "kind": "Service",
+              "name": "component:bench/two-cart"
+            },
+            {
+              "id": "resource:bench/cache-c",
+              "kind": "Resource",
+              "name": "cache-c"
+            },
+            {
+              "id": "component:bench/two-ledger-0",
+              "kind": "Service",
+              "name": "component:bench/two-ledger"
+            },
+            {
+              "id": "component:bench/two-ledger-1",
+              "kind": "Service",
+              "name": "component:bench/two-ledger"
+            },
+            {
+              "id": "resource:bench/db-c",
+              "kind": "Resource",
+              "name": "db-c"
+            },
+            {
+              "id": "component:bench/shared-checkout",
+              "kind": "Service",
+              "name": "shared-checkout"
+            }
+          ],
+          "edges": [
+            {
+              "source": "component:bench/two-cart-0",
+              "target": "component:bench/two-cart-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/two-cart-1",
+              "target": "resource:bench/cache-c",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/two-ledger-0",
+              "target": "component:bench/two-ledger-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/two-ledger-1",
+              "target": "resource:bench/db-c",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/shared-checkout",
+              "target": "component:bench/two-cart-0",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/shared-checkout",
+              "target": "component:bench/two-ledger-0",
+              "type": "DEPENDS_ON"
+            }
+          ]
+        },
+        "events": [
+          {
+            "id": "c-db-probe",
+            "timestamp": "2026-12-22T04:00:01Z",
+            "type": "probe_failure",
+            "source": "resource:bench/db-c",
+            "incident_id": "S03",
+            "request_id": "S03"
+          },
+          {
+            "id": "c-db-hop",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/two-ledger-1",
+            "target": "resource:bench/db-c",
+            "incident_id": "S03",
+            "request_id": "S03"
+          },
+          {
+            "id": "c-cache-join",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "dependency_error",
+            "source": "component:bench/shared-checkout",
+            "target": "component:bench/two-cart-0",
+            "incident_id": "S03",
+            "request_id": "S03"
+          },
+          {
+            "id": "c-db-hop2",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/two-ledger-0",
+            "target": "component:bench/two-ledger-1",
+            "incident_id": "S03",
+            "request_id": "S03"
+          },
+          {
+            "id": "c-cache-hop",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/two-cart-1",
+            "target": "resource:bench/cache-c",
+            "incident_id": "S03",
+            "request_id": "S03"
+          },
+          {
+            "id": "c-db-join",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "dependency_error",
+            "source": "component:bench/shared-checkout",
+            "target": "component:bench/two-ledger-0",
+            "incident_id": "S03",
+            "request_id": "S03"
+          },
+          {
+            "id": "c-cache-probe",
+            "timestamp": "2026-12-22T04:00:01Z",
+            "type": "probe_failure",
+            "source": "resource:bench/cache-c",
+            "incident_id": "S03",
+            "request_id": "S03"
+          },
+          {
+            "id": "c-alert",
+            "timestamp": "2026-12-22T04:00:05Z",
+            "type": "alert",
+            "source": "component:bench/shared-checkout",
+            "incident_id": "S03",
+            "request_id": "S03"
+          },
+          {
+            "id": "c-cache-hop2",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/two-cart-0",
+            "target": "component:bench/two-cart-1",
+            "incident_id": "S03",
+            "request_id": "S03"
+          }
+        ]
+      },
+      "ground_truth": {
+        "root_cause": null,
+        "acceptable_investigation_candidates": [
+          "resource:bench/cache-c",
+          "resource:bench/db-c"
+        ],
+        "preferred_investigation_targets": [
+          "resource:bench/cache-c",
+          "resource:bench/db-c"
+        ],
+        "affected_resources": [
+          "resource:bench/cache-c",
+          "resource:bench/db-c"
+        ],
+        "unique_root_cause_confirmable": false,
+        "evidence_insufficient": true,
+        "incident_groups": [
+          {
+            "group_id": "S03-1",
+            "acceptable_candidates": [
+              "resource:bench/cache-c",
+              "resource:bench/db-c"
+            ]
+          }
+        ],
+        "ground_truth_note": "Both resources feed the same symptom and have valid chains. No unique first check is justified."
+      },
+      "methods": {
+        "alert_count": {
+          "ranking": [
+            "resource:bench/cache-c",
+            "resource:bench/db-c"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "earliest_anomaly": {
+          "ranking": [
+            "resource:bench/cache-c",
+            "resource:bench/db-c"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "static_dependency": {
+          "ranking": [
+            "resource:bench/cache-c",
+            "resource:bench/db-c"
+          ],
+          "abstained": false,
+          "status": "potential_impact_only",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "service_impact": {
+          "ranking": [
+            "resource:bench/cache-c",
+            "resource:bench/db-c"
+          ],
+          "abstained": true,
+          "status": "multiple_supported_candidates",
+          "evidence_ids": [
+            "c-alert",
+            "c-cache-hop",
+            "c-cache-hop2",
+            "c-cache-join",
+            "c-cache-probe",
+            "c-db-hop",
+            "c-db-hop2",
+            "c-db-join",
+            "c-db-probe"
+          ],
+          "asserted_supported": [
+            "resource:bench/cache-c",
+            "resource:bench/db-c"
+          ],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": 1,
+            "unsupported_assertions": 0,
+            "invalid_input_rejection": 0,
+            "incident_group_coverage": 1.0
+          }
+        }
+      }
+    },
+    {
+      "scenario": {
+        "id": "S04",
+        "title": "Two independent simultaneous incidents",
+        "seed": 2107,
+        "graph": {
+          "nodes": [
+            {
+              "id": "component:bench/api-0",
+              "kind": "Service",
+              "name": "component:bench/api"
+            },
+            {
+              "id": "component:bench/api-1",
+              "kind": "Service",
+              "name": "component:bench/api"
+            },
+            {
+              "id": "resource:bench/db-d",
+              "kind": "Resource",
+              "name": "db-d"
+            },
+            {
+              "id": "component:bench/batch-0",
+              "kind": "Service",
+              "name": "component:bench/batch"
+            },
+            {
+              "id": "component:bench/batch-1",
+              "kind": "Service",
+              "name": "component:bench/batch"
+            },
+            {
+              "id": "resource:bench/queue-d",
+              "kind": "Resource",
+              "name": "queue-d"
+            }
+          ],
+          "edges": [
+            {
+              "source": "component:bench/api-0",
+              "target": "component:bench/api-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/api-1",
+              "target": "resource:bench/db-d",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/batch-0",
+              "target": "component:bench/batch-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/batch-1",
+              "target": "resource:bench/queue-d",
+              "type": "DEPENDS_ON"
+            }
+          ]
+        },
+        "events": [
+          {
+            "id": "d-batch-alert",
+            "timestamp": "2026-12-22T04:00:08Z",
+            "type": "alert",
+            "source": "component:bench/batch-0",
+            "incident_id": "d-batch",
+            "request_id": "d-batch"
+          },
+          {
+            "id": "d-queue-hop",
+            "timestamp": "2026-12-22T04:00:06Z",
+            "type": "dependency_error",
+            "source": "component:bench/batch-1",
+            "target": "resource:bench/queue-d",
+            "incident_id": "d-batch",
+            "request_id": "d-batch"
+          },
+          {
+            "id": "d-db-probe",
+            "timestamp": "2026-12-22T04:00:01Z",
+            "type": "probe_failure",
+            "source": "resource:bench/db-d",
+            "incident_id": "d-api",
+            "request_id": "d-api"
+          },
+          {
+            "id": "d-db-hop2",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/api-0",
+            "target": "component:bench/api-1",
+            "incident_id": "d-api",
+            "request_id": "d-api"
+          },
+          {
+            "id": "d-queue-probe",
+            "timestamp": "2026-12-22T04:00:05Z",
+            "type": "probe_failure",
+            "source": "resource:bench/queue-d",
+            "incident_id": "d-batch",
+            "request_id": "d-batch"
+          },
+          {
+            "id": "d-db-hop",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/api-1",
+            "target": "resource:bench/db-d",
+            "incident_id": "d-api",
+            "request_id": "d-api"
+          },
+          {
+            "id": "d-api-alert",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "alert",
+            "source": "component:bench/api-0",
+            "incident_id": "d-api",
+            "request_id": "d-api"
+          },
+          {
+            "id": "d-queue-hop2",
+            "timestamp": "2026-12-22T04:00:07Z",
+            "type": "dependency_error",
+            "source": "component:bench/batch-0",
+            "target": "component:bench/batch-1",
+            "incident_id": "d-batch",
+            "request_id": "d-batch"
+          }
+        ]
+      },
+      "ground_truth": {
+        "root_cause": null,
+        "acceptable_investigation_candidates": [
+          "resource:bench/db-d",
+          "resource:bench/queue-d"
+        ],
+        "preferred_investigation_targets": [
+          "resource:bench/db-d",
+          "resource:bench/queue-d"
+        ],
+        "affected_resources": [
+          "resource:bench/db-d",
+          "resource:bench/queue-d"
+        ],
+        "unique_root_cause_confirmable": false,
+        "evidence_insufficient": true,
+        "incident_groups": [
+          {
+            "group_id": "S04-1",
+            "acceptable_candidates": [
+              "resource:bench/db-d"
+            ]
+          },
+          {
+            "group_id": "S04-2",
+            "acceptable_candidates": [
+              "resource:bench/queue-d"
+            ]
+          }
+        ],
+        "ground_truth_note": "Two disconnected symptom components. Current investigation anchors to the earliest alert only."
+      },
+      "methods": {
+        "alert_count": {
+          "ranking": [
+            "resource:bench/db-d",
+            "resource:bench/queue-d"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "earliest_anomaly": {
+          "ranking": [
+            "resource:bench/db-d",
+            "resource:bench/queue-d"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "static_dependency": {
+          "ranking": [
+            "resource:bench/db-d"
+          ],
+          "abstained": false,
+          "status": "potential_impact_only",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 0.5
+          }
+        },
+        "service_impact": {
+          "ranking": [
+            "resource:bench/db-d",
+            "resource:bench/queue-d"
+          ],
+          "abstained": true,
+          "status": "multiple_incidents",
+          "evidence_ids": [
+            "d-api-alert",
+            "d-batch-alert",
+            "d-db-hop",
+            "d-db-hop2",
+            "d-db-probe",
+            "d-queue-hop",
+            "d-queue-hop2",
+            "d-queue-probe"
+          ],
+          "asserted_supported": [
+            "resource:bench/db-d",
+            "resource:bench/queue-d"
+          ],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": 1,
+            "unsupported_assertions": 0,
+            "invalid_input_rejection": 0,
+            "incident_group_coverage": 1.0
+          }
+        }
+      }
+    },
+    {
+      "scenario": {
+        "id": "S05",
+        "title": "Declared dependency without runtime support",
+        "seed": 2107,
+        "graph": {
+          "nodes": [
+            {
+              "id": "component:bench/declared-0",
+              "kind": "Service",
+              "name": "component:bench/declared"
+            },
+            {
+              "id": "component:bench/declared-1",
+              "kind": "Service",
+              "name": "component:bench/declared"
+            },
+            {
+              "id": "resource:bench/object-e",
+              "kind": "Resource",
+              "name": "object-e"
+            }
+          ],
+          "edges": [
+            {
+              "source": "component:bench/declared-0",
+              "target": "component:bench/declared-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/declared-1",
+              "target": "resource:bench/object-e",
+              "type": "DEPENDS_ON"
+            }
+          ]
+        },
+        "events": [
+          {
+            "id": "e-alert",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "alert",
+            "source": "component:bench/declared-0"
+          }
+        ]
+      },
+      "ground_truth": {
+        "root_cause": null,
+        "acceptable_investigation_candidates": [],
+        "preferred_investigation_targets": [],
+        "affected_resources": [],
+        "unique_root_cause_confirmable": false,
+        "evidence_insufficient": true,
+        "incident_groups": [
+          {
+            "group_id": "S05-1",
+            "acceptable_candidates": []
+          }
+        ],
+        "ground_truth_note": "Static dependency is not runtime failure evidence."
+      },
+      "methods": {
+        "alert_count": {
+          "ranking": [
+            "resource:bench/object-e"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": null,
+            "recall_at_3": null,
+            "reciprocal_rank": null,
+            "false_lead_rate": 1.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 0.0
+          }
+        },
+        "earliest_anomaly": {
+          "ranking": [
+            "resource:bench/object-e"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": null,
+            "recall_at_3": null,
+            "reciprocal_rank": null,
+            "false_lead_rate": 1.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 0.0
+          }
+        },
+        "static_dependency": {
+          "ranking": [
+            "resource:bench/object-e"
+          ],
+          "abstained": false,
+          "status": "potential_impact_only",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": null,
+            "recall_at_3": null,
+            "reciprocal_rank": null,
+            "false_lead_rate": 1.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 0.0
+          }
+        },
+        "service_impact": {
+          "ranking": [
+            "resource:bench/object-e"
+          ],
+          "abstained": true,
+          "status": "insufficient_or_conflicting_evidence",
+          "evidence_ids": [],
+          "asserted_supported": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": null,
+            "recall_at_3": null,
+            "reciprocal_rank": null,
+            "false_lead_rate": 1.0,
+            "insufficient_evidence_abstention": 1,
+            "unsupported_assertions": 0,
+            "invalid_input_rejection": 0,
+            "incident_group_coverage": 0.0
+          }
+        }
+      }
+    },
+    {
+      "scenario": {
+        "id": "S06",
+        "title": "Out-of-order hop evidence",
+        "seed": 2107,
+        "graph": {
+          "nodes": [
+            {
+              "id": "component:bench/order-0",
+              "kind": "Service",
+              "name": "component:bench/order"
+            },
+            {
+              "id": "component:bench/order-1",
+              "kind": "Service",
+              "name": "component:bench/order"
+            },
+            {
+              "id": "component:bench/order-2",
+              "kind": "Service",
+              "name": "component:bench/order"
+            },
+            {
+              "id": "resource:bench/db-f",
+              "kind": "Resource",
+              "name": "db-f"
+            }
+          ],
+          "edges": [
+            {
+              "source": "component:bench/order-0",
+              "target": "component:bench/order-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/order-1",
+              "target": "component:bench/order-2",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/order-2",
+              "target": "resource:bench/db-f",
+              "type": "DEPENDS_ON"
+            }
+          ]
+        },
+        "events": [
+          {
+            "id": "f-hop0",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "dependency_error",
+            "source": "component:bench/order-0",
+            "target": "component:bench/order-1",
+            "incident_id": "S06",
+            "request_id": "S06"
+          },
+          {
+            "id": "f-hop2",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/order-2",
+            "target": "resource:bench/db-f",
+            "incident_id": "S06",
+            "request_id": "S06"
+          },
+          {
+            "id": "f-hop1",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/order-1",
+            "target": "component:bench/order-2",
+            "incident_id": "S06",
+            "request_id": "S06"
+          },
+          {
+            "id": "f-probe",
+            "timestamp": "2026-12-22T04:00:05Z",
+            "type": "probe_failure",
+            "source": "resource:bench/db-f",
+            "incident_id": "S06",
+            "request_id": "S06"
+          },
+          {
+            "id": "f-alert",
+            "timestamp": "2026-12-22T04:00:06Z",
+            "type": "alert",
+            "source": "component:bench/order-0",
+            "incident_id": "S06",
+            "request_id": "S06"
+          }
+        ]
+      },
+      "ground_truth": {
+        "root_cause": null,
+        "acceptable_investigation_candidates": [
+          "resource:bench/db-f"
+        ],
+        "preferred_investigation_targets": [
+          "resource:bench/db-f"
+        ],
+        "affected_resources": [
+          "resource:bench/db-f"
+        ],
+        "unique_root_cause_confirmable": false,
+        "evidence_insufficient": true,
+        "incident_groups": [
+          {
+            "group_id": "S06-1",
+            "acceptable_candidates": [
+              "resource:bench/db-f"
+            ]
+          }
+        ],
+        "ground_truth_note": "Graph and logical target are known, but observed timestamps violate strict ordering."
+      },
+      "methods": {
+        "alert_count": {
+          "ranking": [
+            "resource:bench/db-f"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "earliest_anomaly": {
+          "ranking": [
+            "resource:bench/db-f"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "static_dependency": {
+          "ranking": [
+            "resource:bench/db-f"
+          ],
+          "abstained": false,
+          "status": "potential_impact_only",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "service_impact": {
+          "ranking": [
+            "resource:bench/db-f"
+          ],
+          "abstained": false,
+          "status": "prioritize_investigation",
+          "evidence_ids": [
+            "f-alert",
+            "f-hop0",
+            "f-hop1",
+            "f-hop2",
+            "f-probe"
+          ],
+          "asserted_supported": [
+            "resource:bench/db-f"
+          ],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": 0,
+            "unsupported_assertions": 0,
+            "invalid_input_rejection": 0,
+            "incident_group_coverage": 1.0
+          }
+        }
+      }
+    },
+    {
+      "scenario": {
+        "id": "S07",
+        "title": "Duplicate event ID and retries",
+        "seed": 2107,
+        "graph": {
+          "nodes": [
+            {
+              "id": "component:bench/retry-0",
+              "kind": "Service",
+              "name": "component:bench/retry"
+            },
+            {
+              "id": "component:bench/retry-1",
+              "kind": "Service",
+              "name": "component:bench/retry"
+            },
+            {
+              "id": "resource:bench/db-g",
+              "kind": "Resource",
+              "name": "db-g"
+            }
+          ],
+          "edges": [
+            {
+              "source": "component:bench/retry-0",
+              "target": "component:bench/retry-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/retry-1",
+              "target": "resource:bench/db-g",
+              "type": "DEPENDS_ON"
+            }
+          ]
+        },
+        "events": [
+          {
+            "id": "g-probe",
+            "timestamp": "2026-12-22T04:00:01Z",
+            "type": "probe_failure",
+            "source": "resource:bench/db-g",
+            "incident_id": "S07",
+            "request_id": "S07"
+          },
+          {
+            "id": "g-hop",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/retry-1",
+            "target": "resource:bench/db-g",
+            "incident_id": "S07",
+            "request_id": "S07"
+          },
+          {
+            "id": "g-alert",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "alert",
+            "source": "component:bench/retry-0",
+            "incident_id": "S07",
+            "request_id": "S07"
+          },
+          {
+            "id": "g-hop0",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/retry-0",
+            "target": "component:bench/retry-1",
+            "incident_id": "S07",
+            "request_id": "S07"
+          },
+          {
+            "id": "g-hop",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/retry-1",
+            "target": "resource:bench/db-g",
+            "incident_id": "S07",
+            "request_id": "S07"
+          }
+        ]
+      },
+      "ground_truth": {
+        "root_cause": null,
+        "acceptable_investigation_candidates": [
+          "resource:bench/db-g"
+        ],
+        "preferred_investigation_targets": [
+          "resource:bench/db-g"
+        ],
+        "affected_resources": [
+          "resource:bench/db-g"
+        ],
+        "unique_root_cause_confirmable": false,
+        "evidence_insufficient": true,
+        "incident_groups": [
+          {
+            "group_id": "S07-1",
+            "acceptable_candidates": [
+              "resource:bench/db-g"
+            ]
+          }
+        ],
+        "ground_truth_note": "The duplicate event ID is rejected as a malformed request; no silent deduplication is performed."
+      },
+      "methods": {
+        "alert_count": {
+          "ranking": [
+            "resource:bench/db-g"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "earliest_anomaly": {
+          "ranking": [
+            "resource:bench/db-g"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "static_dependency": {
+          "ranking": [
+            "resource:bench/db-g"
+          ],
+          "abstained": false,
+          "status": "potential_impact_only",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "service_impact": {
+          "ranking": [],
+          "abstained": true,
+          "status": "input_rejected",
+          "evidence_ids": [],
+          "asserted_supported": [],
+          "error": "Duplicate event id: g-hop.",
+          "metrics": {
+            "recall_at_1": 0,
+            "recall_at_3": 0,
+            "reciprocal_rank": 0.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": 0,
+            "invalid_input_rejection": 1,
+            "incident_group_coverage": 0.0
+          }
+        }
+      }
+    },
+    {
+      "scenario": {
+        "id": "S08",
+        "title": "Duplicate display names and an ambiguous alias",
+        "seed": 2107,
+        "graph": {
+          "nodes": [
+            {
+              "id": "component:bench/same-left-0",
+              "kind": "Service",
+              "name": "worker"
+            },
+            {
+              "id": "component:bench/same-left-1",
+              "kind": "Service",
+              "name": "worker"
+            },
+            {
+              "id": "resource:bench/cache-h",
+              "kind": "Resource",
+              "name": "worker"
+            },
+            {
+              "id": "component:bench/same-right-0",
+              "kind": "Service",
+              "name": "worker"
+            },
+            {
+              "id": "component:bench/same-right-1",
+              "kind": "Service",
+              "name": "worker"
+            },
+            {
+              "id": "resource:bench/db-h",
+              "kind": "Resource",
+              "name": "worker"
+            }
+          ],
+          "edges": [
+            {
+              "source": "component:bench/same-left-0",
+              "target": "component:bench/same-left-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/same-left-1",
+              "target": "resource:bench/cache-h",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/same-right-0",
+              "target": "component:bench/same-right-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/same-right-1",
+              "target": "resource:bench/db-h",
+              "type": "DEPENDS_ON"
+            }
+          ]
+        },
+        "events": [
+          {
+            "id": "h-hop",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/same-left-1",
+            "target": "resource:bench/cache-h"
+          },
+          {
+            "id": "h-alert",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "alert",
+            "source": "worker"
+          },
+          {
+            "id": "h-hop0",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/same-left-0",
+            "target": "component:bench/same-left-1"
+          },
+          {
+            "id": "h-probe",
+            "timestamp": "2026-12-22T04:00:01Z",
+            "type": "probe_failure",
+            "source": "resource:bench/cache-h"
+          }
+        ]
+      },
+      "ground_truth": {
+        "root_cause": null,
+        "acceptable_investigation_candidates": [
+          "resource:bench/cache-h",
+          "resource:bench/db-h"
+        ],
+        "preferred_investigation_targets": [
+          "resource:bench/cache-h",
+          "resource:bench/db-h"
+        ],
+        "affected_resources": [
+          "resource:bench/cache-h",
+          "resource:bench/db-h"
+        ],
+        "unique_root_cause_confirmable": false,
+        "evidence_insufficient": true,
+        "incident_groups": [
+          {
+            "group_id": "S08-1",
+            "acceptable_candidates": [
+              "resource:bench/cache-h",
+              "resource:bench/db-h"
+            ]
+          }
+        ],
+        "ground_truth_note": "Exact IDs distinguish same-name services; alias 'worker' is not a catalog ID and is rejected."
+      },
+      "methods": {
+        "alert_count": {
+          "ranking": [],
+          "abstained": true,
+          "status": "unresolved_symptom",
+          "evidence_ids": [],
+          "error": "Unknown source entity: worker.",
+          "metrics": {
+            "recall_at_1": 0,
+            "recall_at_3": 0,
+            "reciprocal_rank": 0.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 0.0
+          }
+        },
+        "earliest_anomaly": {
+          "ranking": [],
+          "abstained": true,
+          "status": "unresolved_symptom",
+          "evidence_ids": [],
+          "error": "Unknown source entity: worker.",
+          "metrics": {
+            "recall_at_1": 0,
+            "recall_at_3": 0,
+            "reciprocal_rank": 0.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 0.0
+          }
+        },
+        "static_dependency": {
+          "ranking": [],
+          "abstained": true,
+          "status": "unresolved_symptom",
+          "evidence_ids": [],
+          "error": "Unknown source entity: worker.",
+          "metrics": {
+            "recall_at_1": 0,
+            "recall_at_3": 0,
+            "reciprocal_rank": 0.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 0.0
+          }
+        },
+        "service_impact": {
+          "ranking": [],
+          "abstained": true,
+          "status": "input_rejected",
+          "evidence_ids": [],
+          "error": "Unknown source entity: worker.",
+          "asserted_supported": [],
+          "metrics": {
+            "recall_at_1": 0,
+            "recall_at_3": 0,
+            "reciprocal_rank": 0.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": 0,
+            "invalid_input_rejection": 1,
+            "incident_group_coverage": 0.0
+          }
+        }
+      }
+    },
+    {
+      "scenario": {
+        "id": "S09",
+        "title": "Missing middle-hop event",
+        "seed": 2107,
+        "graph": {
+          "nodes": [
+            {
+              "id": "component:bench/missing-0",
+              "kind": "Service",
+              "name": "component:bench/missing"
+            },
+            {
+              "id": "component:bench/missing-1",
+              "kind": "Service",
+              "name": "component:bench/missing"
+            },
+            {
+              "id": "component:bench/missing-2",
+              "kind": "Service",
+              "name": "component:bench/missing"
+            },
+            {
+              "id": "component:bench/missing-3",
+              "kind": "Service",
+              "name": "component:bench/missing"
+            },
+            {
+              "id": "resource:bench/db-i",
+              "kind": "Resource",
+              "name": "db-i"
+            }
+          ],
+          "edges": [
+            {
+              "source": "component:bench/missing-0",
+              "target": "component:bench/missing-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/missing-1",
+              "target": "component:bench/missing-2",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/missing-2",
+              "target": "component:bench/missing-3",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/missing-3",
+              "target": "resource:bench/db-i",
+              "type": "DEPENDS_ON"
+            }
+          ]
+        },
+        "events": [
+          {
+            "id": "i-hop3",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/missing-3",
+            "target": "resource:bench/db-i",
+            "incident_id": "S09",
+            "request_id": "S09"
+          },
+          {
+            "id": "i-alert",
+            "timestamp": "2026-12-22T04:00:05Z",
+            "type": "alert",
+            "source": "component:bench/missing-0",
+            "incident_id": "S09",
+            "request_id": "S09"
+          },
+          {
+            "id": "i-hop0",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "dependency_error",
+            "source": "component:bench/missing-0",
+            "target": "component:bench/missing-1",
+            "incident_id": "S09",
+            "request_id": "S09"
+          },
+          {
+            "id": "i-hop1",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/missing-1",
+            "target": "component:bench/missing-2",
+            "incident_id": "S09",
+            "request_id": "S09"
+          },
+          {
+            "id": "i-probe",
+            "timestamp": "2026-12-22T04:00:01Z",
+            "type": "probe_failure",
+            "source": "resource:bench/db-i",
+            "incident_id": "S09",
+            "request_id": "S09"
+          }
+        ]
+      },
+      "ground_truth": {
+        "root_cause": null,
+        "acceptable_investigation_candidates": [
+          "resource:bench/db-i"
+        ],
+        "preferred_investigation_targets": [
+          "resource:bench/db-i"
+        ],
+        "affected_resources": [
+          "resource:bench/db-i"
+        ],
+        "unique_root_cause_confirmable": false,
+        "evidence_insufficient": true,
+        "incident_groups": [
+          {
+            "group_id": "S09-1",
+            "acceptable_candidates": [
+              "resource:bench/db-i"
+            ]
+          }
+        ],
+        "ground_truth_note": "The service-2 to service-3 intermediate edge has no matching runtime event."
+      },
+      "methods": {
+        "alert_count": {
+          "ranking": [
+            "resource:bench/db-i"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "earliest_anomaly": {
+          "ranking": [
+            "resource:bench/db-i"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "static_dependency": {
+          "ranking": [
+            "resource:bench/db-i"
+          ],
+          "abstained": false,
+          "status": "potential_impact_only",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "service_impact": {
+          "ranking": [
+            "resource:bench/db-i"
+          ],
+          "abstained": true,
+          "status": "insufficient_or_conflicting_evidence",
+          "evidence_ids": [],
+          "asserted_supported": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": 1,
+            "unsupported_assertions": 0,
+            "invalid_input_rejection": 0,
+            "incident_group_coverage": 1.0
+          }
+        }
+      }
+    },
+    {
+      "scenario": {
+        "id": "S10",
+        "title": "Clock skew or delayed log",
+        "seed": 2107,
+        "graph": {
+          "nodes": [
+            {
+              "id": "component:bench/clock-main-0",
+              "kind": "Service",
+              "name": "component:bench/clock-main"
+            },
+            {
+              "id": "component:bench/clock-main-1",
+              "kind": "Service",
+              "name": "component:bench/clock-main"
+            },
+            {
+              "id": "component:bench/clock-main-2",
+              "kind": "Service",
+              "name": "component:bench/clock-main"
+            },
+            {
+              "id": "resource:bench/db-j",
+              "kind": "Resource",
+              "name": "db-j"
+            },
+            {
+              "id": "component:bench/clock-distractor-0",
+              "kind": "Service",
+              "name": "component:bench/clock-distractor"
+            },
+            {
+              "id": "resource:bench/cache-j",
+              "kind": "Resource",
+              "name": "cache-j"
+            }
+          ],
+          "edges": [
+            {
+              "source": "component:bench/clock-main-0",
+              "target": "component:bench/clock-main-1",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/clock-main-1",
+              "target": "component:bench/clock-main-2",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/clock-main-2",
+              "target": "resource:bench/db-j",
+              "type": "DEPENDS_ON"
+            },
+            {
+              "source": "component:bench/clock-distractor-0",
+              "target": "resource:bench/cache-j",
+              "type": "DEPENDS_ON"
+            }
+          ]
+        },
+        "events": [
+          {
+            "id": "j-cache-probe",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "probe_failure",
+            "source": "resource:bench/cache-j"
+          },
+          {
+            "id": "j-hop0",
+            "timestamp": "2026-12-22T04:00:03Z",
+            "type": "dependency_error",
+            "source": "component:bench/clock-main-0",
+            "target": "component:bench/clock-main-1"
+          },
+          {
+            "id": "j-hop2",
+            "timestamp": "2026-12-22T04:00:02Z",
+            "type": "dependency_error",
+            "source": "component:bench/clock-main-2",
+            "target": "resource:bench/db-j"
+          },
+          {
+            "id": "j-alert",
+            "timestamp": "2026-12-22T04:00:04Z",
+            "type": "alert",
+            "source": "component:bench/clock-main-0"
+          },
+          {
+            "id": "j-hop1",
+            "timestamp": "2026-12-22T04:00:11Z",
+            "type": "dependency_error",
+            "source": "component:bench/clock-main-1",
+            "target": "component:bench/clock-main-2"
+          },
+          {
+            "id": "j-probe",
+            "timestamp": "2026-12-22T04:00:01Z",
+            "type": "probe_failure",
+            "source": "resource:bench/db-j"
+          }
+        ]
+      },
+      "ground_truth": {
+        "root_cause": null,
+        "acceptable_investigation_candidates": [
+          "resource:bench/db-j"
+        ],
+        "preferred_investigation_targets": [
+          "resource:bench/db-j"
+        ],
+        "affected_resources": [
+          "resource:bench/db-j"
+        ],
+        "unique_root_cause_confirmable": false,
+        "evidence_insufficient": true,
+        "incident_groups": [
+          {
+            "group_id": "S10-1",
+            "acceptable_candidates": [
+              "resource:bench/db-j"
+            ]
+          }
+        ],
+        "ground_truth_note": "Truth is intentionally not inferable from timestamps alone; strict ordering abstains."
+      },
+      "methods": {
+        "alert_count": {
+          "ranking": [
+            "resource:bench/db-j",
+            "resource:bench/cache-j"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.5,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "earliest_anomaly": {
+          "ranking": [
+            "resource:bench/db-j",
+            "resource:bench/cache-j"
+          ],
+          "abstained": false,
+          "status": "ranked",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.5,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "static_dependency": {
+          "ranking": [
+            "resource:bench/db-j"
+          ],
+          "abstained": false,
+          "status": "potential_impact_only",
+          "evidence_ids": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": null,
+            "unsupported_assertions": null,
+            "invalid_input_rejection": null,
+            "incident_group_coverage": 1.0
+          }
+        },
+        "service_impact": {
+          "ranking": [
+            "resource:bench/db-j"
+          ],
+          "abstained": true,
+          "status": "insufficient_or_conflicting_evidence",
+          "evidence_ids": [],
+          "asserted_supported": [],
+          "error": null,
+          "metrics": {
+            "recall_at_1": 1,
+            "recall_at_3": 1,
+            "reciprocal_rank": 1.0,
+            "false_lead_rate": 0.0,
+            "insufficient_evidence_abstention": 1,
+            "unsupported_assertions": 0,
+            "invalid_input_rejection": 0,
+            "incident_group_coverage": 1.0
+          }
+        }
+      }
+    }
+  ],
+  "report_sha256": "7c9659eb480185dfd3ca73a33f44bb7696ce4a99a51725188eae6ac241843716"
+}

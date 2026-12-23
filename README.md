@@ -20,7 +20,7 @@ The official demo uses the included persistent Relate store. This clone → inst
 git clone https://github.com/fullstoporcircle/service-impact.git
 cd service-impact
 python3 -m venv .venv-relate
-.venv-relate/bin/python -m pip install 'relate-db==1.6.0' 'PyYAML==6.0.2'
+.venv-relate/bin/python -m pip install 'relate-db==1.6.0' 'PyYAML==6.0.2' 'jsonschema>=4.21,<5'
 export PYTHONPATH="$PWD/src"
 mkdir -p demo/astronomy-relate-store
 python3 -m zipfile -e demo/astronomy-relate-store.zip demo/astronomy-relate-store
@@ -78,6 +78,83 @@ Choose four hops and analyze each resource. PostgreSQL (`astronomy-db`) returns 
 
 The resource preset buttons select the resource and run the four-hop query when available. Selecting a service shows its paths; selecting a path or edge opens the related `edges.json` evidence and pinned source references. Evidence is a companion file, not stored in Relate. The application matches it only when catalog nodes, properties and relationships match the curated snapshot; that match does not independently prove the store's origin. Evidence describes configured endpoints, not observed traffic. For the timed walkthrough and recording cues, see the [demo script](docs/demo-script.md).
 
+## Incident replay experiment
+
+Replay the same synthetic alert burst against the checked-in Astronomy Shop graph.
+From the repository root, use the extracted store and environment from Quick Start:
+
+```bash
+.venv-relate/bin/python -m service_impact.replay --db demo/astronomy-relate-store --fixture fixtures/incident-replay.json --case with-evidence
+.venv-relate/bin/python -m service_impact.replay --db demo/astronomy-relate-store --fixture fixtures/incident-replay.json --case topology-only
+```
+
+Both cases reuse the same graph and the same five alert records from the
+[synthetic fixture](fixtures/incident-replay.json). The only change in
+`topology-only` is removal of the three runtime records. No telemetry was
+collected from a running Astronomy Shop instance.
+
+| Case | Alert-volume baseline, first check | Graph and timeline, first check |
+| --- | --- | --- |
+| `with-evidence` | Frontend (4 alerts, versus 1 for product-catalog) | PostgreSQL (`astronomy-db`) |
+| `topology-only` | Frontend (same alerts) | No upstream priority. PostgreSQL and Valkey still have declared paths to the frontend. |
+
+The baseline counts alert records in the same inclusive replay window (seconds
+0–60) and sorts by decreasing count, then by component ID. The graph method
+uses the first frontend alert as the symptom timestamp. It reuses the Relate
+impact query (up to four hops), requires a failed resource probe and a
+matching caller-to-dependency error on every hop, and checks that those
+events occur in strictly increasing order before the symptom. The positive
+case exposes `pg-probe` (5 s), `catalog-db-error` (10 s),
+`frontend-catalog-error` (15 s), and `alert-1` (20 s) alongside the declared
+path. The catalog edges can be checked independently against
+[the configuration evidence](data/otel-catalog/provenance/edges.json).
+
+`potential_impact` lists declared paths to the symptom service for each
+resource. `supported_paths` lists paths with matching timeline records and
+their event IDs. `first_check` names an upstream resource only when exactly
+one resource has a supported path. Missing, misordered or competing evidence
+can leave this field empty. `confirmed_root_cause` stays null in every case:
+a time-ordered chain can prioritize investigation while leaving other causes
+open (for example, a shared network fault). This controlled comparison tests
+the output and its abstention rule. It supplies no production accuracy,
+latency, or improvement estimate and does not isolate each input's contribution.
+The replay assumes aligned timestamps and exact catalog IDs.
+
+## Incident investigation workspace
+
+Use **Investigate events** in the local Web app to start from an alerting
+service. The JSON editor accepts one event array containing alert,
+resource-probe-failure and declared service-to-dependency error records. Each
+event has an ID, ISO 8601 timestamp with timezone, type, and exact catalog
+source ID. Dependency errors also require a target ID matching an imported
+`DEPENDS_ON` edge. Optional `source_ref` and `detail` fields remain visible in
+the timeline. This input is validated and analyzed in memory for the request.
+It is not persisted or exported.
+
+The analysis lists every catalog path from the first alerting service to each
+resource within four hops. A path becomes an investigation lead only when a
+probe failure and each matching hop error appear in strictly increasing time
+order before that alert. Missing events and an incomplete chain remain
+potential-impact paths. More than one supported resource is surfaced as
+multiple candidates. The UI links candidate paths to the graph and shows
+matched events, source configuration, owners and available runbooks.
+
+This rule is a transparent demo heuristic. Clock skew, missing telemetry,
+retries, asynchronous work, shared faults and unrelated coincident failures
+can all produce misleading or incomplete timelines. The application does not
+infer causality or confirm a root cause. Entity IDs must be unambiguous and
+match the selected catalog snapshot. Events over 256 KB, more than 500
+records, unknown IDs, duplicate IDs, malformed timestamps and unsupported
+event types are rejected.
+
+The included editor sample is synthetic and can be replaced with other exact
+IDs from the catalog. No agent or LLM is involved. The workbench does not yet
+connect to Grafana, Jaeger, SigNoz or an OpenTelemetry collector. Teams with
+those systems can use this page to reconcile imported incident events with
+the separately sourced static catalog relationships, ownership and runbooks.
+That bridge is the current product hypothesis. It has not been evaluated with
+production telemetry or users.
+
 ## Backstage Smoke Test
 
 The original small fixture remains separate from the official demo. Choose another fresh path:
@@ -108,8 +185,8 @@ ServiceImpact itself is licensed under the MIT License, Copyright (c) 2026 Yu Di
 
 ## Capabilities and boundaries
 
-- **Implemented:** controlled Component/Resource/Group YAML import with reference validation and snapshot conflict detection; durable Relate graph; bounded 1–4 hop potential-impact queries; simple paths, owners and runbooks; CLI; local read-only Web interface with selectable graph paths and optional ownership overlay.
-- **Not implemented or verified:** live incident detection, actual failure propagation or causality, full Backstage schema, Kafka event semantics, agent/LLM integration, authentication, production deployment, concurrent writers and large-graph performance. Incident/deployment graph primitives are not an incident ingestion workflow.
+- **Implemented:** controlled Component/Resource/Group YAML import with reference validation and snapshot conflict detection; durable Relate graph; bounded 1–4 hop potential-impact queries; simple paths, owners and runbooks; CLI; local read-only Web interface with selectable graph paths and optional ownership overlay; request-scoped JSON incident events with schema, entity and declared-edge validation; path-level timeline checks and explicit multiple-candidate or evidence-gap states.
+- **Not implemented or verified:** live incident detection, actual failure propagation or causality, telemetry-platform connectors, production event schemas, deployment/change correlation, clock-skew compensation, full Backstage schema, Kafka event semantics, agent/LLM integration, authentication, production deployment, concurrent writers and large-graph performance. The time-order rule is a demo heuristic.
 - **Relate versus application:** Relate provides graph persistence, Cypher relationship queries and bounded traversal. Catalog validation, path extraction, evidence matching, impact classification, evidence presentation, demo initialization and simulated metadata are application code.
 
 ## Architecture
@@ -142,3 +219,47 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src .venv-relate/bin/python -m unittest dis
 ```
 
 The Python tests use isolated temporary databases; the HTTP test binds to loopback. The JavaScript geometry and interaction-state tests are separate scripts in `tests/` and require Node.js plus graph data supplied on standard input. Browser screenshots from local reviews are not part of the application. Original `experiments/` remain independent from the contest application code.
+
+## ServiceImpact 2.1 benchmark and evidence export
+
+The benchmark command deterministically generates ten synthetic topologies and event sets from seed `2107`, evaluates them, and writes the full input, separate scoring ground truth, method outputs, and per-scenario metrics to `benchmarks/results-2.1.json`.
+
+```bash
+PYTHONPATH=src .venv-relate/bin/python -m service_impact.benchmark --output benchmarks/results-2.1.json
+```
+
+The four methods share each scenario's catalog graph and events. Alert Count scores alert volume along graph paths. Earliest Anomaly ranks by the earliest non-alert event on each path. Static Dependency ranks paths by hop count and entity ID, without using runtime events. ServiceImpact applies the current strict probe/error/alert ordering rule. None receives ground truth. `Recall@k` and MRR are averaged across the nine scenarios with at least one acceptable object. False Lead Rate and incident-group coverage use all ten. Abstention Quality is reported only for ServiceImpact and only where the ground truth says no unique root should be asserted. Baseline ranking methods do not make evidence-support assertions, so that metric is not applicable to them.
+
+| Method | Recall@1 | Recall@3 | MRR | False Lead Rate | Unsupported assertion | Incident-group coverage | Evidence traceability | Abstention quality |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Alert Count | 0.7778 | 0.8889 | 0.8333 | 0.20 | n/a | 0.80 | 0.00 | n/a |
+| Earliest Anomaly | 0.8889 | 0.8889 | 0.8889 | 0.20 | n/a | 0.80 | 0.00 | n/a |
+| Static Dependency | 0.7778 | 0.8889 | 0.8333 | 0.15 | n/a | 0.75 | 0.00 | n/a |
+| ServiceImpact | 0.7778 | 0.7778 | 0.7778 | 0.15 | 0.00 | 0.65 | 0.35 | 0.875 |
+
+The current result does **not** show a ranking advantage for ServiceImpact. Earliest Anomaly ranks first more often in this small synthetic set. ServiceImpact's measurable difference here is evidence-linked ordering and abstention. It gets 0.875 abstention quality on the eight designated no-unique-root cases and 0.35 evidence traceability, defined as the number of evidence-supported resources divided by the number of candidate resources per scenario, averaged across ten scenarios. Its unsupported-assertion count is zero because it never marks a ground-truth-ineligible resource as evidence-supported in this dataset. Ranking methods do not make that support claim, so the metric is not applicable to them. On S04, two disconnected incidents are supplied, but the current API anchors to the earliest alert and covers only one incident group. Duplicate events and unresolved aliases are rejected. Strict timestamps reject delayed or out-of-order chains, including cases where clock skew could make true order unknowable. These results are synthetic and are not production estimates.
+
+Scenario definitions, including topology and raw events, and their ground-truth notes are included side-by-side in each report row. The benchmark method functions receive only the scenario object. Ground truth is joined after all method outputs are computed. `benchmarks/results-2.1.json` is the complete replayable run record.
+
+### Download and verify an investigation
+
+After running **Investigate events** in the Web application, choose **Download replayable evidence JSON**. The package preserves input events and IDs, the full catalog graph snapshot, candidate paths and states, supporting and missing event references, relationship provenance, ownership and runbooks, ruleset and runtime versions, the analysis output, and canonical SHA-256 digests.
+
+```bash
+PYTHONPATH=src .venv-relate/bin/python -m service_impact.evidence --verify downloaded-investigation.json
+```
+
+Verification checks package and graph digests, rebuilds a temporary in-memory Relate graph from the included snapshot, reruns the exported events with the recorded ruleset, and compares the result. The digest detects accidental changes when the digest is left intact. It is not a digital signature and does not authenticate who created the file. Event source references are preserved as supplied, not independently authenticated. A ruleset mismatch is rejected rather than silently replayed.
+
+Current benchmark and export limits include exact catalog IDs only, a four-hop candidate search, no alias resolution, no deduplication, no clock-skew tolerance, and no incident splitting. S04 demonstrates that independently valid event chains can be collapsed by the current earliest-alert anchor. A replayable evidence package makes this limitation inspectable but does not fix it.
+# ServiceImpact 2.1.1 evidence-correlation revision
+
+The 2.1.1 investigation output treats catalog reachability as potential impact. Runtime path evidence is considered linked only when declared service edges match and the records share an explicit request/correlation ID, or when a trace has unique span IDs and a valid parent chain. Event timestamps are retained as event-time metadata. `observed_time` records collection time and is never used to claim causal order. Timestamp-only records are labeled `temporal_coincidence` and cannot support a runtime path.
+
+Each alert creates its own investigation context. Contexts with explicit identities are scoped to matching records. An unassigned alert remains an isolated context. This is bounded alert-context isolation and does not claim general incident clustering or root-cause analysis. A shared request/correlation ID is a grouping signal and does not prove causality.
+
+Run the revised synthetic benchmark with `python -m service_impact.benchmark --output benchmarks/results-2.1.1.json`. Historical `benchmarks/results-2.1.json` is retained. Ground-truth labels are stored per scenario and are never passed to the methods. Metrics use per-scenario denominators in the JSON report. The synthetic 10-scenario set is deterministic and too small to support population-level statistical claims.
+
+Evidence packages use schema `serviceimpact-evidence/1.1`, defined in `schemas/evidence-package-1.1.schema.json`. The verifier validates required fields, replays the analysis, and checks derived candidate/evidence/provenance fields. SHA-256 detects content changes relative to the included digest. It does not authenticate the producer. Verification reports source authenticity as `NOT_VERIFIED`.
+
+The project remains an evidence-driven incident investigation and audit workspace. It separates static dependency impact from identity-linked runtime records, exposes missing/conflicting evidence, and exports replayable evidence. OpenTelemetry ingestion, general multi-incident clustering, and confirmed root-cause attribution remain outside the implemented scope.
