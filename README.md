@@ -219,3 +219,36 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src .venv-relate/bin/python -m unittest dis
 ```
 
 The Python tests use isolated temporary databases; the HTTP test binds to loopback. The JavaScript geometry and interaction-state tests are separate scripts in `tests/` and require Node.js plus graph data supplied on standard input. Browser screenshots from local reviews are not part of the application. Original `experiments/` remain independent from the contest application code.
+
+## ServiceImpact 2.1 benchmark and evidence export
+
+The benchmark command deterministically generates ten synthetic topologies and event sets from seed `2107`, evaluates them, and writes the full input, separate scoring ground truth, method outputs, and per-scenario metrics to `benchmarks/results-2.1.json`.
+
+```bash
+PYTHONPATH=src .venv-relate/bin/python -m service_impact.benchmark --output benchmarks/results-2.1.json
+```
+
+The four methods share each scenario's catalog graph and events. Alert Count scores alert volume along graph paths. Earliest Anomaly ranks by the earliest non-alert event on each path. Static Dependency ranks paths by hop count and entity ID, without using runtime events. ServiceImpact applies the current strict probe/error/alert ordering rule. None receives ground truth. `Recall@k` and MRR are averaged across the nine scenarios with at least one acceptable object. False Lead Rate and incident-group coverage use all ten. Abstention Quality is reported only for ServiceImpact and only where the ground truth says no unique root should be asserted. Baseline ranking methods do not make evidence-support assertions, so that metric is not applicable to them.
+
+| Method | Recall@1 | Recall@3 | MRR | False Lead Rate | Unsupported assertion | Incident-group coverage | Evidence traceability | Abstention quality |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Alert Count | 0.7778 | 0.8889 | 0.8333 | 0.20 | n/a | 0.80 | 0.00 | n/a |
+| Earliest Anomaly | 0.8889 | 0.8889 | 0.8889 | 0.20 | n/a | 0.80 | 0.00 | n/a |
+| Static Dependency | 0.7778 | 0.8889 | 0.8333 | 0.15 | n/a | 0.75 | 0.00 | n/a |
+| ServiceImpact | 0.7778 | 0.7778 | 0.7778 | 0.15 | 0.00 | 0.65 | 0.35 | 0.875 |
+
+The current result does **not** show a ranking advantage for ServiceImpact. Earliest Anomaly ranks first more often in this small synthetic set. ServiceImpact's measurable difference here is evidence-linked ordering and abstention. It gets 0.875 abstention quality on the eight designated no-unique-root cases and 0.35 evidence traceability, defined as the number of evidence-supported resources divided by the number of candidate resources per scenario, averaged across ten scenarios. Its unsupported-assertion count is zero because it never marks a ground-truth-ineligible resource as evidence-supported in this dataset. Ranking methods do not make that support claim, so the metric is not applicable to them. On S04, two disconnected incidents are supplied, but the current API anchors to the earliest alert and covers only one incident group. Duplicate events and unresolved aliases are rejected. Strict timestamps reject delayed or out-of-order chains, including cases where clock skew could make true order unknowable. These results are synthetic and are not production estimates.
+
+Scenario definitions, including topology and raw events, and their ground-truth notes are included side-by-side in each report row. The benchmark method functions receive only the scenario object. Ground truth is joined after all method outputs are computed. `benchmarks/results-2.1.json` is the complete replayable run record.
+
+### Download and verify an investigation
+
+After running **Investigate events** in the Web application, choose **Download replayable evidence JSON**. The package preserves input events and IDs, the full catalog graph snapshot, candidate paths and states, supporting and missing event references, relationship provenance, ownership and runbooks, ruleset and runtime versions, the analysis output, and canonical SHA-256 digests.
+
+```bash
+PYTHONPATH=src .venv-relate/bin/python -m service_impact.evidence --verify downloaded-investigation.json
+```
+
+Verification checks package and graph digests, rebuilds a temporary in-memory Relate graph from the included snapshot, reruns the exported events with the recorded ruleset, and compares the result. The digest detects accidental changes when the digest is left intact. It is not a digital signature and does not authenticate who created the file. Event source references are preserved as supplied, not independently authenticated. A ruleset mismatch is rejected rather than silently replayed.
+
+Current benchmark and export limits include exact catalog IDs only, a four-hop candidate search, no alias resolution, no deduplication, no clock-skew tolerance, and no incident splitting. S04 demonstrates that independently valid event chains can be collapsed by the current earliest-alert anchor. A replayable evidence package makes this limitation inspectable but does not fix it.

@@ -67,6 +67,13 @@ class WebTests(unittest.TestCase):
                 self.assertEqual(len({item['resource'] for item in investigation['candidates']}), 2)
                 self.assertEqual({item['resource'] for item in investigation['candidates']
                                   if item['state'] == 'supported'}, {'resource:default/astronomy-db'})
+                export = Request(base+'/api/evidence', data=json.dumps(payload).encode(),
+                                 headers={'Content-Type':'application/json'}, method='POST')
+                package = json.load(urlopen(export))
+                self.assertEqual(package['package']['analysis']['status'], investigation['status'])
+                self.assertEqual(package['package']['analysis']['candidates'], investigation['candidates'])
+                self.assertEqual(package['package']['analysis_status'], 'prioritize_investigation')
+                self.assertIn('compose.yaml', json.dumps(package, ensure_ascii=False))
                 bad = Request(base+'/api/investigate', data=b'{bad', method='POST')
                 with self.assertRaises(Exception):
                     urlopen(bad)

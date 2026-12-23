@@ -10,6 +10,7 @@ from .config import DEFAULT_DB, ROOT
 from .impact import impact, ImpactError
 from .importer import load_catalog
 from .investigation import IncidentInputError, investigate
+from .evidence import make_package
 
 ASSETS = Path(__file__).parent / 'web'
 CATALOG = ROOT / 'data' / 'otel-catalog'
@@ -99,7 +100,8 @@ def handler_for(db: str | Path):
                 self.send_header('Content-Type', 'application/json; charset=utf-8')
                 self.end_headers(); self.wfile.write(data)
         def do_POST(self):
-            if urlsplit(self.path).path != '/api/investigate':
+            endpoint = urlsplit(self.path).path
+            if endpoint not in ('/api/investigate', '/api/evidence'):
                 self.send_error(404); return
             try:
                 length = int(self.headers.get('Content-Length', '0'))
@@ -109,8 +111,12 @@ def handler_for(db: str | Path):
                 c = read_connection(db)
                 try:
                     result = investigate(c, payload)
-                    result['graph'] = graph(c)
+                    catalog_graph = graph(c)
                 finally: c.close()
+                if endpoint == '/api/evidence':
+                    result = make_package(catalog_graph, payload, result)
+                else:
+                    result['graph'] = catalog_graph
                 data = json.dumps(result, ensure_ascii=False).encode()
                 self.send_response(200)
             except (IncidentInputError, json.JSONDecodeError, ValueError) as exc:
